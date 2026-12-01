@@ -26,6 +26,8 @@ import '../../../transactions/presentation/pages/transactions_list_page.dart';
 import '../../../transactions/presentation/tx_list_filters.dart';
 import '../../../transactions/presentation/widgets/quick_create_sheet.dart';
 import '../../../transactions/domain/refs.dart' show AccountRef;
+import '../../../personal_debts/data/personal_debts_repository.dart';
+import '../../../personal_debts/domain/debt_plans.dart' show CardSummary;
 import '../../../recurring/domain/recurring.dart' show RecurringKind;
 import '../../../recurring/domain/rule_draft.dart';
 import '../../../recurring/domain/rule_group.dart';
@@ -250,6 +252,22 @@ class _AccountDetailViewState extends State<_AccountDetailView>
       if (mounted) setState(() => _providers = s.providers);
     });
     unawaited(providers.loadIfNeeded());
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_loadCard()));
+  }
+
+  /// A card / PayLater wallet's bill (the hero's facts, as on the debts
+  /// page); null for other wallets or while it loads.
+  CardSummary? _card;
+
+  Future<void> _loadCard() async {
+    final a = widget.account;
+    if (a == null || !a.isLiability || !mounted) return;
+    try {
+      final c = await context.read<PersonalDebtsRepository>().cardSummary(a.id);
+      if (mounted) setState(() => _card = c);
+    } catch (_) {
+      // the ring still shows; the bill facts come back on the next visit
+    }
   }
 
   @override
@@ -258,6 +276,7 @@ class _AccountDetailViewState extends State<_AccountDetailView>
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeOpenMembers());
     final a = widget.account;
     if (a != null && a != oldWidget.account) {
+      unawaited(_loadCard());
       final next = _AccountDraft.from(a);
       if (next != original) resetDraft(next);
       _flows.clear();
@@ -1002,6 +1021,21 @@ class _AccountDetailViewState extends State<_AccountDetailView>
       for (final m in a.members)
         if (m.isActive) m,
     ];
+    // a card with a limit: the debts page's look (the limit left in a ring,
+    // this bill beside it, ตัด / ครบกำหนด top right)
+    final ringed =
+        a.isLiability && a.creditLimit != null && a.creditUsedPct != null;
+    final card = _card;
+    String money(num v) => moneyString(context, v, symbol: symbol);
+    String short(DateTime d) => DateFormatter.short(d, locale: locale);
+    final edit = _isOwner
+        ? CardActionButton(
+            key: const ValueKey('heroEdit'),
+            icon: AppIcons.edit,
+            tooltip: PpForgeConfig.stringsOf(context).edit,
+            onTap: enterEdit,
+          )
+        : null;
     return PpForgeHeroCard(
       style: accountHeroStyle(context, a),
       content: [
@@ -1026,16 +1060,57 @@ class _AccountDetailViewState extends State<_AccountDetailView>
             maxLength: TextLimits.description,
             onEnterEdit: _enterOn(_descriptionFocus),
           ),
-          trailing: _isOwner
-              ? CardActionButton(
-                  key: const ValueKey('heroEdit'),
-                  icon: AppIcons.edit,
-                  tooltip: PpForgeConfig.stringsOf(context).edit,
-                  onTap: enterEdit,
+          trailing: ringed && card != null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HeroInfoBox(
+                      key: const ValueKey('cardCycle'),
+                      icon: AppIcons.date,
+                      title: l.debtCardCut(short(card.bill.cycleEnd)),
+                      subtitle: due == null ? null : l.debtCardDue(short(due)),
+                    ),
+                    if (edit != null) ...[
+                      const SizedBox(width: PpForgeSpacing.sm),
+                      edit,
+                    ],
+                  ],
                 )
-              : null,
+              : edit,
         ),
-        if (a.showsBalance)
+        if (ringed)
+          HeroRingRow(
+            key: const ValueKey('cardRing'),
+            ring: (size) => HeroRing(
+              size: size,
+              stroke: 14,
+              value: (a.creditUsedPct! / 100).clamp(0.0, 1.0),
+              label: l.debtCardRingLeft,
+              amount: MoneyText(a.creditAvailable ?? 0, symbol: symbol),
+              target: l.debtCardRingOf(money(a.creditLimit!)),
+            ),
+            facts: [
+              if (card != null) ...[
+                HeroFact(
+                  l.debtCardFactSpending,
+                  money(card.bill.spending),
+                  icon: AppIcons.receipt,
+                ),
+                HeroFact(
+                  l.debtCardFactInstalments,
+                  money(card.bill.installments),
+                  icon: AppIcons.payLater,
+                ),
+                HeroFact(
+                  l.debtCardFactTotal,
+                  money(card.bill.total),
+                  icon: AppIcons.date,
+                  color: Theme.of(context).extension<PpForgeColors>()!.expense,
+                ),
+              ],
+            ],
+          ),
+        if (a.showsBalance && !ringed)
           HeroNumber(
             label: a.isLiability
                 ? l.fpWalletCreditUsedLabel
@@ -1050,21 +1125,22 @@ class _AccountDetailViewState extends State<_AccountDetailView>
             ),
             color: accountBalanceColor(context, a),
           ),
-        ...split,
+        if (!ringed) ...split,
         if (a.showsBalance && (savings?.savedExceedsBalance ?? false))
           HeroAlert(
             text: l.fpWalletSavedOverAlert(
               moneyString(context, savings!.overBy, symbol: symbol),
             ),
           ),
-        if (a.isLiability && due != null && a.daysUntilDue != null)
+        if (!ringed && a.isLiability && due != null && a.daysUntilDue != null)
           HeroAlert(
             text: l.fpWalletDueAlert(
               DateFormatter.short(due, locale: locale),
               a.daysUntilDue!,
             ),
           ),
-        flow,
+        // a card / PayLater: no เงินเข้า / เงินออก row (owner 2026-11-28)
+        if (!a.type.isCredit) flow,
         HeroChipRow(
           chips: [
             PpForgeChip(
@@ -1216,6 +1292,19 @@ class _AccountDetailViewState extends State<_AccountDetailView>
               ),
             ),
             adjust,
+            // ผ่อนใหม่ on this card (owner 2026-11-28: the card page is gone)
+            if (a.type.isCredit)
+              ActionBarItem(
+                label: l.debtCardNewPlan,
+                icon: AppIcons.payLater,
+                onPressed: () => openPage(
+                  context,
+                  Uri(
+                    path: '/personal-debts/plans/new',
+                    queryParameters: {'card': a.id, 'card_name': a.name},
+                  ).toString(),
+                ),
+              ),
           ]
         : [
             adjust,
@@ -1486,10 +1575,11 @@ class _AccountDetailViewState extends State<_AccountDetailView>
   String _errorText(AppLocalizations l, Object e) =>
       e is ApiException ? errorText(l, e) : l.errorGenericMessage;
 
-  Widget? _peopleStrip(AppLocalizations l, Account a) {
+  /// สมาชิก. Only me: hidden in view mode, shown while editing so + เชิญ
+  /// is still there ([always]; owner 2026-11-28).
+  Widget? _peopleStrip(AppLocalizations l, Account a, {bool always = false}) {
     final members = [for (final m in a.members) m, ..._pendingInvites];
-    final solo = !_hasMembersTab(a);
-    if (solo && !_isOwner) return null;
+    if (!always && !_hasMembersTab(a)) return null;
     return PeopleStrip(
       title: l.walletMembersTitle,
       description: l.accountMembersSectionDescription,
@@ -1602,7 +1692,9 @@ class _AccountDetailViewState extends State<_AccountDetailView>
       ),
       info: _editInfo(l),
       settings: _editSettings(l, a),
-      people: _isCreate ? _createPeople(l) : null,
+      people: _isCreate
+          ? _createPeople(l)
+          : (a == null || !_isOwner ? null : _peopleStrip(l, a, always: true)),
       note: NoteSection(
         label: l.commonNote,
         editing: true,

@@ -31,9 +31,13 @@ class RulesBox extends StatefulWidget {
     this.trackingType = 'other',
     this.empty,
     this.emptyHint,
+    this.hideWhenEmpty = false,
     this.onChanged,
     super.key,
   });
+
+  /// Nothing at all until a rule shows (the card page: no empty box).
+  final bool hideWhenEmpty;
 
   final RuleFilter filter;
   final RuleDraft preset;
@@ -172,6 +176,7 @@ class _RulesBoxState extends State<RulesBox> {
         ),
       );
     }
+    if (widget.hideWhenEmpty && rows.isEmpty) return const SizedBox.shrink();
     return RulesBoxView(
       title: widget.title ?? l.rulesBoxTitle,
       addTooltip: widget.addLabel ?? l.rulesBoxAdd,

@@ -375,7 +375,7 @@ class _RecurringFormPageState extends State<RecurringFormPage> {
       body: loading
           ? (_loadError != null
                 ? ErrorView(error: _loadError!, onRetry: _load)
-                : const Center(child: CircularProgressIndicator.adaptive()))
+                : const DetailPageSkeleton())
           : Form(key: _formKey, child: _body(l)),
     );
   }
@@ -400,184 +400,191 @@ class _RecurringFormPageState extends State<RecurringFormPage> {
         ? _drafts.fold<double>(0, (s, d) => s + (ruleMonthly(d) ?? 0))
         : _page?.monthTotal ?? 0;
     final status = _page?.status;
-    return ListView(
-      padding: AppPage.scrollPadding(context),
-      children: [
-        PpForgeHeroCard(
-          key: const ValueKey('recurringFormHero'),
-          style: HeroStyle.tinted(
-            color: icon.tintFor(palette),
-            glyph: AppIcons.scheduled,
-          ),
-          mode: HeroCardMode.edit,
-          content: [
-            HeroIdentity(
-              icon: EditableCircle(
+    final parts = <Widget>[
+      PpForgeHeroCard(
+        key: const ValueKey('recurringFormHero'),
+        style: HeroStyle.tinted(
+          color: icon.tintFor(palette),
+          glyph: AppIcons.scheduled,
+        ),
+        mode: HeroCardMode.edit,
+        content: [
+          HeroIdentity(
+            icon: EditableCircle(
+              size: 44,
+              onTap: _pickIcon,
+              child: IconDisplay(
+                type: IconType.category,
                 size: 44,
-                onTap: _pickIcon,
-                child: IconDisplay(
-                  type: IconType.category,
-                  size: 44,
-                  iconCode: icon,
-                ),
-              ),
-              name: HeroNameInput(
-                editing: true,
-                controller: _name,
-                hint: l.commonName,
-                maxLength: TextLimits.name,
-                onChanged: (_) => _touch(),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? l.recurringNameRequired
-                    : null,
-              ),
-              description: HeroDescription(
-                controller: _description,
-                editing: true,
-                hint: l.commonDescription,
-                maxLength: TextLimits.description,
-                onChanged: (_) => _touch(),
+                iconCode: icon,
               ),
             ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PpForgeText(
-                        l.recurringFormTotalLabel,
-                        role: PpForgeTextRole.caption,
-                      ),
-                      PpForgeText(
-                        l.recurringFormTotalHint,
-                        role: PpForgeTextRole.caption,
-                      ),
-                    ],
-                  ),
-                ),
-                PpForgeText(
-                  l.recurringHomePerMonth(moneyString(context, monthly)),
-                  key: const ValueKey('recurringFormMonthly'),
-                  role: PpForgeTextRole.title,
-                ),
-              ],
+            name: HeroNameInput(
+              editing: true,
+              controller: _name,
+              hint: l.commonName,
+              maxLength: TextLimits.name,
+              onChanged: (_) => _touch(),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? l.recurringNameRequired
+                  : null,
             ),
-          ],
-        ),
-        const SizedBox(height: PpForgeSpacing.md),
-        SectionCard(
-          first: true,
-          children: [
-            SettingDropdownRow<String>(
-              key: const ValueKey('recurringTracking'),
-              label: l.recurringFieldKind,
-              helper: l.recurringTrackingHelper,
-              value: trackingTypeLabel(l, _tracking),
-              selected: _tracking,
-              options: [
-                for (final t in recurringTrackingTypes)
-                  SheetOption(value: t, label: trackingTypeLabel(l, t)),
-              ],
-              onSelected: (t) {
-                _tracking = t;
-                _touch();
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: PpForgeSpacing.md),
-        PpForgeListHeader(
-          key: const ValueKey('recurringRulesHeader'),
-          title: l.recurringRulesTitle,
-          count: rules.length,
-          actions: [
-            ListHeaderAction.button(
-              AppIcons.add,
-              tooltip: l.recurringAddRule,
-              onTap: status == RecurringStatus.archived ? null : _openRule,
-            ),
-          ],
-        ),
-        if (_rulesMissing)
-          PpForgeText(
-            l.recurringRulesRequired,
-            role: PpForgeTextRole.caption,
-            color: Theme.of(context).colorScheme.error,
-          ),
-        SectionCard(
-          first: true,
-          children: [
-            for (final (i, row) in rules.indexed)
-              RuleRow(
-                key: row.key,
-                draft: row.draft,
-                line: row.line,
-                onTap: () => _openRule(index: i),
-                onMenu: (m) => _ruleMenu(i, m),
-              ),
-          ],
-        ),
-        const SizedBox(height: PpForgeSpacing.md),
-        SectionCard(
-          first: true,
-          title: l.commonNote,
-          children: [
-            PpForgeInput(
-              key: const ValueKey('recurringNote'),
-              controller: _note,
-              hint: l.recurringNoteHint,
-              maxLines: 4,
-              maxLength: TextLimits.note,
+            description: HeroDescription(
+              controller: _description,
+              editing: true,
+              hint: l.commonDescription,
+              maxLength: TextLimits.description,
               onChanged: (_) => _touch(),
             ),
-          ],
-        ),
-        if (!_isCreate && status != null) ...[
-          const SizedBox(height: PpForgeSpacing.lg),
-          Wrap(
-            spacing: PpForgeSpacing.sm,
-            runSpacing: PpForgeSpacing.sm,
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (status == RecurringStatus.active)
-                PpForgeButton(
-                  key: const ValueKey('recurringPause'),
-                  label: l.recurringPause,
-                  variant: PpForgeButtonVariant.outlined,
-                  onPressed: () => _itemAction(RecurringAction.pause),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PpForgeText(
+                      l.recurringFormTotalLabel,
+                      role: PpForgeTextRole.caption,
+                    ),
+                    PpForgeText(
+                      l.recurringFormTotalHint,
+                      role: PpForgeTextRole.caption,
+                    ),
+                  ],
                 ),
-              if (status == RecurringStatus.paused)
-                PpForgeButton(
-                  key: const ValueKey('recurringResume'),
-                  label: l.recurringResume,
-                  variant: PpForgeButtonVariant.outlined,
-                  onPressed: () => _itemAction(RecurringAction.resume),
-                ),
-              if (status != RecurringStatus.archived)
-                PpForgeButton(
-                  key: const ValueKey('recurringArchive'),
-                  label: l.recurringArchive,
-                  variant: PpForgeButtonVariant.outlined,
-                  onPressed: () => _itemAction(RecurringAction.archive),
-                )
-              else
-                PpForgeButton(
-                  key: const ValueKey('recurringRestore'),
-                  label: l.recurringRestore,
-                  variant: PpForgeButtonVariant.outlined,
-                  onPressed: () => _itemAction(RecurringAction.restore),
-                ),
-              PpForgeButton(
-                key: const ValueKey('recurringDelete'),
-                label: l.commonDelete,
-                variant: PpForgeButtonVariant.destructiveOutlined,
-                onPressed: _delete,
+              ),
+              PpForgeText(
+                l.recurringHomePerMonth(moneyString(context, monthly)),
+                key: const ValueKey('recurringFormMonthly'),
+                role: PpForgeTextRole.title,
               ),
             ],
           ),
         ],
-        const SizedBox(height: PpForgeSpacing.xl),
+      ),
+      const SizedBox(height: PpForgeSpacing.md),
+      SectionCard(
+        first: true,
+        children: [
+          SettingDropdownRow<String>(
+            key: const ValueKey('recurringTracking'),
+            label: l.recurringFieldKind,
+            helper: l.recurringTrackingHelper,
+            value: trackingTypeLabel(l, _tracking),
+            selected: _tracking,
+            options: [
+              for (final t in recurringTrackingTypes)
+                SheetOption(value: t, label: trackingTypeLabel(l, t)),
+            ],
+            onSelected: (t) {
+              _tracking = t;
+              _touch();
+            },
+          ),
+        ],
+      ),
+      const SizedBox(height: PpForgeSpacing.md),
+      PpForgeListHeader(
+        key: const ValueKey('recurringRulesHeader'),
+        title: l.recurringRulesTitle,
+        count: rules.length,
+        actions: [
+          ListHeaderAction.button(
+            AppIcons.add,
+            tooltip: l.recurringAddRule,
+            onTap: status == RecurringStatus.archived ? null : _openRule,
+          ),
+        ],
+      ),
+      if (_rulesMissing)
+        PpForgeText(
+          l.recurringRulesRequired,
+          role: PpForgeTextRole.caption,
+          color: Theme.of(context).colorScheme.error,
+        ),
+      SectionCard(
+        first: true,
+        children: [
+          for (final (i, row) in rules.indexed)
+            RuleRow(
+              key: row.key,
+              draft: row.draft,
+              line: row.line,
+              onTap: () => _openRule(index: i),
+              onMenu: (m) => _ruleMenu(i, m),
+            ),
+        ],
+      ),
+      const SizedBox(height: PpForgeSpacing.md),
+      SectionCard(
+        first: true,
+        title: l.commonNote,
+        children: [
+          PpForgeInput(
+            key: const ValueKey('recurringNote'),
+            controller: _note,
+            hint: l.recurringNoteHint,
+            maxLines: 4,
+            maxLength: TextLimits.note,
+            onChanged: (_) => _touch(),
+          ),
+        ],
+      ),
+      if (!_isCreate && status != null) ...[
+        const SizedBox(height: PpForgeSpacing.lg),
+        Wrap(
+          spacing: PpForgeSpacing.sm,
+          runSpacing: PpForgeSpacing.sm,
+          children: [
+            if (status == RecurringStatus.active)
+              PpForgeButton(
+                key: const ValueKey('recurringPause'),
+                label: l.recurringPause,
+                variant: PpForgeButtonVariant.outlined,
+                onPressed: () => _itemAction(RecurringAction.pause),
+              ),
+            if (status == RecurringStatus.paused)
+              PpForgeButton(
+                key: const ValueKey('recurringResume'),
+                label: l.recurringResume,
+                variant: PpForgeButtonVariant.outlined,
+                onPressed: () => _itemAction(RecurringAction.resume),
+              ),
+            if (status != RecurringStatus.archived)
+              PpForgeButton(
+                key: const ValueKey('recurringArchive'),
+                label: l.recurringArchive,
+                variant: PpForgeButtonVariant.outlined,
+                onPressed: () => _itemAction(RecurringAction.archive),
+              )
+            else
+              PpForgeButton(
+                key: const ValueKey('recurringRestore'),
+                label: l.recurringRestore,
+                variant: PpForgeButtonVariant.outlined,
+                onPressed: () => _itemAction(RecurringAction.restore),
+              ),
+            PpForgeButton(
+              key: const ValueKey('recurringDelete'),
+              label: l.commonDelete,
+              variant: PpForgeButtonVariant.destructiveOutlined,
+              onPressed: _delete,
+            ),
+          ],
+        ),
+      ],
+    ];
+    // the page template clears the top bar and spaces the sections (the
+    // old spacer boxes go)
+    return DetailPageBody(
+      hero: parts.first,
+      onRefresh: _isCreate ? null : _load,
+      bottomInset: PpForgeSpacing.huge,
+      sections: [
+        for (final w in parts.skip(1))
+          if (w is! SizedBox) (_) => w,
       ],
     );
   }

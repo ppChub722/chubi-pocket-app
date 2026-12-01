@@ -385,7 +385,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get navDashboard => 'แดชบอร์ด';
 
   @override
-  String get homeComingSoonTitle => 'Coming Soon';
+  String get homeComingSoonTitle => 'เร็วๆ นี้';
 
   @override
   String get homeComingSoonMessage =>
@@ -1325,7 +1325,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get homeNoExpense => 'เดือนนี้ยังไม่มีรายจ่าย';
 
   @override
-  String get homeTrend => 'รับ vs จ่าย 6 เดือน';
+  String get homeTrend => 'รับเทียบจ่าย 6 เดือน';
 
   @override
   String homeBudgetsUsed(String pct) {
@@ -3103,7 +3103,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get projectMembersNamesDescription =>
-      'ชื่อหรือ contact ของคุณ ที่ไม่ได้ร่วมด้วยบัญชี';
+      'ชื่อหรือรายชื่อติดต่อของคุณ ที่ไม่ได้ร่วมด้วยบัญชี';
 
   @override
   String get projectMembersPendingDescription => 'เชิญแล้ว กำลังรอให้ตอบรับ';
@@ -4036,7 +4036,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String ruleTitle(int n) {
-    return 'Rule $n';
+    return 'รายการอัตโนมัติ $n';
   }
 
   @override
@@ -4050,35 +4050,36 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String ruleOfTotal(int n, int total) {
-    return 'rule $n จาก $total';
+    return 'รายการอัตโนมัติ $n จาก $total';
   }
 
   @override
-  String get recurringRulesTitle => 'Rules';
+  String get recurringRulesTitle => 'รายการอัตโนมัติ';
 
   @override
-  String get recurringAddRule => 'เพิ่ม rule';
+  String get recurringAddRule => 'เพิ่มรายการอัตโนมัติ';
 
   @override
-  String get recurringRulesRequired => 'เพิ่มอย่างน้อย 1 rule';
+  String get recurringRulesRequired => 'เพิ่มอย่างน้อย 1 รายการอัตโนมัติ';
 
   @override
   String get recurringFormNewCrumb => 'ใหม่';
 
   @override
-  String get recurringFormTotalLabel => 'รวมทุก rule';
+  String get recurringFormTotalLabel => 'รวมทุกรายการอัตโนมัติ';
 
   @override
-  String get recurringFormTotalHint => 'อ่านอย่างเดียว คิดจาก rules';
+  String get recurringFormTotalHint => 'อ่านอย่างเดียว คิดจากรายการอัตโนมัติ';
 
   @override
-  String get recurringTrackingHelper => 'ไว้ติดตาม / กรอง ไม่มีผลกับ rule';
+  String get recurringTrackingHelper =>
+      'ไว้ติดตาม / กรอง ไม่มีผลกับรายการอัตโนมัติ';
 
   @override
   String get trackingBill => 'บิล';
 
   @override
-  String get trackingSubscription => 'Subscription';
+  String get trackingSubscription => 'ค่าสมาชิก';
 
   @override
   String get trackingInstallment => 'ผ่อน';
@@ -4106,8 +4107,8 @@ class AppLocalizationsTh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count rules',
-      one: '1 rule',
+      other: '$count รายการอัตโนมัติ',
+      one: '1 รายการอัตโนมัติ',
     );
     return '$_temp0';
   }
@@ -4166,17 +4167,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String get rulesBoxSavingAdd => 'ตั้งออมอัตโนมัติ';
 
   @override
-  String get rulesBoxCardAdd => 'ตั้งจ่ายบิลอัตโนมัติ';
+  String get rulesBoxCardPlanNote => 'จ่ายผ่านบิล · ไม่มีรายการอัตโนมัติ';
 
   @override
-  String get rulesBoxCardPlanNote => 'จ่ายผ่านบิล · ไม่มี rule';
-
-  @override
-  String get rulesBoxPlanAdd => 'เพิ่ม rule จ่ายงวด';
+  String get rulesBoxPlanAdd => 'เพิ่มรายการอัตโนมัติจ่ายงวด';
 
   @override
   String get rulesBoxPlanEmpty =>
-      'ยังไม่มี rule · ถึงวันต้องมากด \"จ่ายงวดนี้\" เอง';
+      'ยังไม่มีรายการอัตโนมัติ · ถึงวันต้องมากด \"จ่ายงวดนี้\" เอง';
 
   @override
   String rulesNewNameSaving(String name) {
@@ -4191,11 +4189,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String rulesNewNamePerson(String name) {
     return 'จ่าย$name';
-  }
-
-  @override
-  String rulesNewNameCard(String name) {
-    return 'จ่ายบิล $name';
   }
 
   @override
@@ -4260,7 +4253,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get ruleNewTitle => 'Rule ใหม่';
+  String get ruleNewTitle => 'รายการอัตโนมัติใหม่';
 
   @override
   String get ruleStatusActive => 'ใช้งาน';
@@ -4270,13 +4263,13 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get rulePausedBanner =>
-      'rule นี้พักอยู่ · ไม่สร้างงวดใหม่ · งวดที่บันทึกแล้วยังอยู่';
+      'รายการอัตโนมัตินี้พักอยู่ · ไม่สร้างงวดใหม่ · งวดที่บันทึกแล้วยังอยู่';
 
   @override
   String get ruleInRecurring => 'อยู่ในรายการประจำ';
 
   @override
-  String get ruleInRecurringHint => 'rule ต้องอยู่ใต้รายการเสมอ';
+  String get ruleInRecurringHint => 'รายการอัตโนมัติต้องอยู่ใต้รายการเสมอ';
 
   @override
   String ruleInRecurringNew(String name) {
@@ -4293,14 +4286,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get ruleAmountAsk => 'ใส่ทุกงวด';
 
   @override
-  String get ruleAmountAskValue => 'ใส่ตอนยืนยัน';
-
-  @override
   String get ruleAmountSchedule => 'ตามตารางแผน';
 
   @override
   String ruleAmountFollow(int n) {
-    return 'ตามงวดล่าสุดของ rule $n';
+    return 'ตามงวดล่าสุดของรายการอัตโนมัติ $n';
   }
 
   @override
@@ -4353,10 +4343,23 @@ class AppLocalizationsTh extends AppLocalizations {
   String get ruleAutoAcceptAskOff => 'ปิดเสมอเมื่อยอด \"ใส่ทุกงวด\"';
 
   @override
-  String get ruleDelete => 'ลบ rule';
+  String get ruleDelete => 'ลบรายการอัตโนมัติ';
 
   @override
-  String get ruleDeleteConfirm => 'ลบ rule นี้? งวดที่บันทึกแล้วยังอยู่';
+  String get rulePayer => 'ใครจ่าย';
+
+  @override
+  String get rulePayerMe => 'ฉันจ่ายเอง';
+
+  @override
+  String get rulePayerMeHint => 'จ่ายจากกระเป๋า / บัตร';
+
+  @override
+  String get rulePayerOtherHint => 'คนอื่นจ่ายให้ก่อน เราติดหนี้เขา';
+
+  @override
+  String get ruleDeleteConfirm =>
+      'ลบรายการอัตโนมัตินี้? งวดที่บันทึกแล้วยังอยู่';
 
   @override
   String get ruleTypeExpense => 'รายจ่าย';
@@ -5190,11 +5193,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String fpDebtsIOweTile(int count) {
-    return 'เจ้าหนี้ | $count คน';
-  }
-
-  @override
   String fpDebtsDaysOutstanding(int count) {
     return 'ค้าง $count วัน';
   }
@@ -6022,7 +6020,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get errRecurringLastLine =>
-      'รายการประจำต้องมีอย่างน้อย 1 rule ถ้าไม่ใช้แล้วให้ลบทั้งรายการ';
+      'รายการประจำต้องมีอย่างน้อย 1 รายการอัตโนมัติถ้าไม่ใช้แล้วให้ลบทั้งรายการ';
 
   @override
   String get errInstallmentNeedsInstitution =>
@@ -6167,10 +6165,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get fpRecurringSkipTitle => 'ข้ามงวดนี้?';
-
-  @override
-  String get fpRecurringSkipBody =>
-      'งวดนี้จะไม่ขึ้นร่างใน pending กู้คืนได้ภายหลัง';
 
   @override
   String get fpRecurringReminderHint =>
@@ -6562,20 +6556,84 @@ class AppLocalizationsTh extends AppLocalizations {
   String get debtTxHintOff => 'ไม่กระทบยอดกระเป๋า';
 
   @override
-  String debtsHeroNet(int count) {
-    return 'หนี้สุทธิ | $count คน';
+  String get debtsHeroNetLabel => 'หนี้สุทธิ';
+
+  @override
+  String debtsCountCards(int count) {
+    return '$count บัตร';
   }
+
+  @override
+  String debtsCountInstitutions(int count) {
+    return '$count สถาบัน';
+  }
+
+  @override
+  String debtsCountPeople(int count) {
+    return '$count คน';
+  }
+
+  @override
+  String debtsIOweTileN(int count) {
+    return 'เจ้าหนี้ | $count';
+  }
+
+  @override
+  String debtsPlansPerMonthN(int count) {
+    return 'ผ่อนต่อเดือน | $count';
+  }
+
+  @override
+  String debtsRowBillSplit(String spending, String installments) {
+    return 'รูด $spending + ผ่อน $installments';
+  }
+
+  @override
+  String debtsRowCardPlan(int done, int count, String amount, int day) {
+    return 'งวด $done/$count · $amount เข้าบิลทุกวันที่ $day';
+  }
+
+  @override
+  String debtsRowPlanRound(int seq, int count) {
+    return 'งวด $seq/$count';
+  }
+
+  @override
+  String debtsRowPlanSplit(String principal, String interest) {
+    return 'ต้น $principal + ดอก $interest';
+  }
+
+  @override
+  String get debtsRuleBillOk => 'รายการอัตโนมัติจ่ายบิล ✓';
+
+  @override
+  String get debtsRulePlanOk => 'รายการอัตโนมัติจ่ายงวด ✓';
+
+  @override
+  String debtsRulesOk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count รายการอัตโนมัติ ✓',
+      one: 'รายการอัตโนมัติ ✓',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get debtsRuleAsk => 'ใส่ยอด';
+
+  @override
+  String get debtsGroupExpand => 'แสดงรายการ';
+
+  @override
+  String get debtsGroupCollapse => 'ซ่อนรายการ';
 
   @override
   String get debtsFilterAll => 'ทั้งหมด';
 
   @override
   String get debtsOver30Label => 'ค้างเกิน 30 วัน';
-
-  @override
-  String debtsPeopleCount(int count) {
-    return '$count คน';
-  }
 
   @override
   String debtPersonSince(String month) {
@@ -6689,11 +6747,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String debtOverdueDays(int days) {
     return 'เลยกำหนด $days วัน';
-  }
-
-  @override
-  String debtsOwingDays(int days) {
-    return 'ค้างมา $days วันแล้ว';
   }
 
   @override
@@ -7379,7 +7432,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get notifSetRecurringDueHint =>
-      'ค่าเริ่มต้นของ rule (rule ที่ตั้งเองแล้วไม่เปลี่ยนตาม)';
+      'ค่าเริ่มต้นของรายการอัตโนมัติ (รายการอัตโนมัติที่ตั้งเองแล้วไม่เปลี่ยนตาม)';
 
   @override
   String get notifSetRecurringDue => 'ถึงงวด';
@@ -7704,7 +7757,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get recurringDeleteKeepsWritten =>
-      'ลบรายการประจำนี้และทุก rule | รายการที่บันทึกไปแล้วยังอยู่ หนี้ที่เกิดแล้วกลายเป็นหนี้ทั่วไปของคู่หนี้ ยอดคงเหลือไม่เปลี่ยน';
+      'ลบรายการประจำนี้และทุกรายการอัตโนมัติ | รายการที่บันทึกไปแล้วยังอยู่ หนี้ที่เกิดแล้วกลายเป็นหนี้ทั่วไปของคู่หนี้ ยอดคงเหลือไม่เปลี่ยน';
 
   @override
   String get institutionPickTitle => 'เลือกสถาบัน';
@@ -7769,7 +7822,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recurringPlanMethodNone => 'ไม่มีดอก';
 
   @override
-  String get recurringPlanMethodFlat => 'Flat';
+  String get recurringPlanMethodFlat => 'คงที่ (Flat)';
 
   @override
   String get recurringPlanMethodReducing => 'ลดต้นลดดอก';
@@ -7893,7 +7946,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String recurringLinesCount(int n) {
-    return '$n reminders';
+    return '$n รายการอัตโนมัติ';
   }
 
   @override
@@ -7901,14 +7954,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get debtsSectionPeople => 'บุคคล';
-
-  @override
-  String debtsSeeAll(int n) {
-    return 'ดูทั้ง $n';
-  }
-
-  @override
-  String get debtsOpenPage => 'เปิดหน้า';
 
   @override
   String get debtsGeneral => 'หนี้ทั่วไป';
@@ -7954,10 +7999,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get debtsThisMonthPay => 'เดือนนี้ต้องจ่าย';
-
-  @override
-  String get debtsThisMonthReceive => 'เดือนนี้ต้องได้';
+  String get debtsThisMonthPay => 'ต้องจ่ายเดือนนี้';
 
   @override
   String get debtsInstitutionInfo => 'ข้อมูลสถาบัน';
@@ -8008,28 +8050,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get debtsSectionCards => 'บัตร / PayLater';
 
   @override
-  String get debtCardOwed => 'ยอดค้างในบัตร';
-
-  @override
   String get debtCardBill => 'บิลรอบล่าสุด';
-
-  @override
-  String get debtCardSpending => 'ใช้จ่ายในรอบ';
 
   @override
   String get debtCardBilledInstallments => 'งวดผ่อนในรอบ';
 
   @override
   String get debtCardPaid => 'จ่ายแล้ว';
-
-  @override
-  String get debtCardLeft => 'ค้างจ่าย';
-
-  @override
-  String get debtCardUnbilled => 'ผ่อนที่ยังไม่เข้าบิล';
-
-  @override
-  String get debtCardPlans => 'ผ่อนบนบัตรนี้';
 
   @override
   String debtCardDue(String date) {
@@ -8134,7 +8161,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get debtPlanMethodNone => 'ไม่มีดอก';
 
   @override
-  String get debtPlanMethodFlat => 'คงที่ (flat)';
+  String get debtPlanMethodFlat => 'คงที่ (Flat)';
 
   @override
   String get debtPlanMethodReducing => 'ลดต้นลดดอก';
@@ -8154,11 +8181,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get errRecurringTypeFixed =>
       'เปลี่ยนประเภทรายการไม่ได้ ถ้าจะเปลี่ยนให้ลบแล้วสร้างใหม่';
-
-  @override
-  String debtsPlansPerMonth(int count) {
-    return 'ผ่อนต่อเดือน · $count แผน';
-  }
 
   @override
   String debtPlanCountLabel(String count) {
@@ -8221,13 +8243,25 @@ class AppLocalizationsTh extends AppLocalizations {
   String get debtPlanLess => 'ย่อ';
 
   @override
-  String debtCardLimit(String amount) {
-    return 'วงเงิน $amount';
+  String get debtCardRingLeft => 'วงเงินที่เหลือ';
+
+  @override
+  String debtCardRingOf(String amount) {
+    return 'จาก $amount';
   }
 
   @override
-  String debtCardUsed(String pct) {
-    return 'ใช้ไป $pct%';
+  String get debtCardFactSpending => 'ยอดบิล (ไม่รวมผ่อน)';
+
+  @override
+  String get debtCardFactInstalments => 'ผ่อนเดือนนี้';
+
+  @override
+  String get debtCardFactTotal => 'รวมทั้งหมด';
+
+  @override
+  String debtCardCut(String date) {
+    return 'ตัด $date';
   }
 
   @override
@@ -8236,17 +8270,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String debtCardPlanRound(String round) {
-    return 'งวด $round';
-  }
-
-  @override
   String get debtCardNewPlan => 'ผ่อนใหม่';
-
-  @override
-  String debtCardPlanBought(String date, String amount) {
-    return 'ซื้อ $date $amount';
-  }
 
   @override
   String get debtCardRows => 'รายการในบัตร';
@@ -8268,11 +8292,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get debtPlanHintCard =>
-      'บัตร / PayLater: ซื้อผ่อนผ่าน quick create (เลือกบัตร → ผ่อน) หนี้ไปอยู่ในยอดกระเป๋า';
+      'บัตร / PayLater: ซื้อผ่อนผ่านปุ่มบันทึก (เลือกบัตร → ผ่อน) หนี้ไปอยู่ในยอดกระเป๋า';
 
   @override
   String get debtPlanHintReminder =>
-      'หลังบันทึก: กด \"ตั้ง reminder\" ที่หน้าแผน ถ้าอยากให้เตือนหรือจ่ายให้อัตโนมัติ';
+      'หลังบันทึก: เพิ่มรายการอัตโนมัติจ่ายงวดที่หน้าแผนได้ ถ้าอยากให้เตือนหรือจ่ายให้อัตโนมัติ';
 
   @override
   String quickInstallmentSummary(String amount, String count) {
@@ -8301,9 +8325,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get debtPlanInterestLabel => 'ดอกเบี้ย';
-
-  @override
-  String get debtCardCycleRows => 'รายการในรอบบิลนี้';
 
   @override
   String get quickInstallmentFirstDue => 'งวดแรกเข้าบิล';

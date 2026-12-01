@@ -259,15 +259,16 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
       body: p == null
           ? (_error != null
                 ? EmptyView.compact(message: '$_error')
-                : const Center(child: PpForgeSpinner()))
-          : RefreshIndicator(
+                : const DetailPageSkeleton())
+          // the page template clears the top bar and spaces the sections
+          // (the old spacer boxes go)
+          : DetailPageBody(
               onRefresh: _load,
-              child: Builder(
-                builder: (context) => ListView(
-                  padding: AppPage.scrollPadding(context),
-                  children: _body(l, p),
-                ),
-              ),
+              bottomInset: PpForgeSpacing.huge,
+              sections: [
+                for (final w in _body(l, p))
+                  if (w is! SizedBox) (_) => w,
+              ],
             ),
     );
   }

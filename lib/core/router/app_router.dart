@@ -31,7 +31,6 @@ import '../../features/notifications/presentation/pages/notification_settings_pa
 import '../../features/notifications/presentation/pages/notifications_inbox_page.dart';
 import '../../features/pending/presentation/pages/pending_batch_add_page.dart';
 import '../../features/pending/presentation/pages/pending_page.dart';
-import '../../features/personal_debts/presentation/pages/card_debt_page.dart';
 import '../../features/personal_debts/presentation/pages/debt_person_page.dart';
 import '../../features/personal_debts/presentation/pages/debt_plan_page.dart';
 import '../../features/personal_debts/presentation/pages/new_debt_plan_page.dart';
@@ -477,29 +476,36 @@ List<RouteBase> _tabRoutes(ShellTab tab) => switch (tab) {
     GoRoute(
       path: '/recurring/new',
       name: 'recurring-new',
-      builder: (context, state) => RecurringFormPage(
-        preset: RecurringFormPreset.fromQuery(state.uri.queryParameters),
+      // form pages with their own ยกเลิก / บันทึก bar: the nav hides
+      builder: (context, state) => ShellChromeHider(
+        child: RecurringFormPage(
+          preset: RecurringFormPreset.fromQuery(state.uri.queryParameters),
+        ),
       ),
     ),
     // the create page's draft rules: edited here, handed back unsaved
     GoRoute(
       path: '/recurring/new/rules/:ruleId',
       name: 'recurring-new-rule',
-      builder: (context, state) => RulePage(
-        recurringId: 'new',
-        args: state.extra is RulePageArgs
-            ? state.extra! as RulePageArgs
-            : const RulePageArgs(),
+      builder: (context, state) => ShellChromeHider(
+        child: RulePage(
+          recurringId: 'new',
+          args: state.extra is RulePageArgs
+              ? state.extra! as RulePageArgs
+              : const RulePageArgs(),
+        ),
       ),
     ),
     // a rule made from a wallet / goal / debt page
     GoRoute(
       path: '/recurring-rules/new',
       name: 'recurring-rule-from-page',
-      builder: (context, state) => RulePage(
-        args: state.extra is RulePageArgs
-            ? state.extra! as RulePageArgs
-            : const RulePageArgs(),
+      builder: (context, state) => ShellChromeHider(
+        child: RulePage(
+          args: state.extra is RulePageArgs
+              ? state.extra! as RulePageArgs
+              : const RulePageArgs(),
+        ),
       ),
     ),
     GoRoute(
@@ -511,20 +517,23 @@ List<RouteBase> _tabRoutes(ShellTab tab) => switch (tab) {
     GoRoute(
       path: '/recurring/:id/settings',
       name: 'recurring-settings',
-      builder: (context, state) =>
-          RecurringFormPage(id: state.pathParameters['id']!),
+      builder: (context, state) => ShellChromeHider(
+        child: RecurringFormPage(id: state.pathParameters['id']!),
+      ),
     ),
     GoRoute(
       path: '/recurring/:id/rules/:ruleId',
       name: 'recurring-rule',
       builder: (context, state) {
         final rule = state.pathParameters['ruleId']!;
-        return RulePage(
-          recurringId: state.pathParameters['id']!,
-          ruleId: rule == 'new' ? null : rule,
-          args: state.extra is RulePageArgs
-              ? state.extra! as RulePageArgs
-              : const RulePageArgs(),
+        return ShellChromeHider(
+          child: RulePage(
+            recurringId: state.pathParameters['id']!,
+            ruleId: rule == 'new' ? null : rule,
+            args: state.extra is RulePageArgs
+                ? state.extra! as RulePageArgs
+                : const RulePageArgs(),
+          ),
         );
       },
     ),
@@ -578,12 +587,12 @@ List<RouteBase> _tabRoutes(ShellTab tab) => switch (tab) {
       builder: (context, state) =>
           DebtEntryDetailPage(entryId: state.pathParameters['id']!),
     ),
-    // 0.4.3: หนี้บัตร / PayLater and debt plans
+    // a card is its wallet page (owner 2026-11-28: no card debt page); old
+    // links land there
     GoRoute(
       path: '/personal-debts/cards/:id',
       name: 'personal-debt-card',
-      builder: (context, state) =>
-          CardDebtPage(accountId: state.pathParameters['id']!),
+      redirect: (context, state) => '/accounts/${state.pathParameters['id']}',
     ),
     GoRoute(
       path: '/personal-debts/plans/new',

@@ -200,128 +200,123 @@ class _NewDebtPlanPageState extends State<NewDebtPlanPage> {
     final card = _creditor == _Creditor.card;
     return AppPage(
       topBar: AppTopBar(title: l.debtPlanNew, showBack: true),
-      body: Builder(
-        builder: (context) => ListView(
-          padding: AppPage.scrollPadding(context),
-          children: [
-            SectionCard(
-              first: true,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(PpForgeSpacing.md),
-                  child: PpForgeInput(
-                    key: const ValueKey('debtPlanName'),
-                    controller: _name,
-                    label: l.commonName,
-                    onChanged: (_) => setState(() {}),
-                  ),
+      // the page template clears the top bar and spaces the sections
+      body: DetailPageBody(
+        // a new plan: nothing to load
+        onRefresh: null,
+        bottomInset: PpForgeSpacing.huge,
+        sections: [
+          (first) => SectionCard(
+            first: first,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(PpForgeSpacing.md),
+                child: PpForgeInput(
+                  key: const ValueKey('debtPlanName'),
+                  controller: _name,
+                  label: l.commonName,
+                  onChanged: (_) => setState(() {}),
                 ),
+              ),
+              SettingDropdownRow<bool>(
+                key: const ValueKey('debtPlanDirection'),
+                label: l.debtPlanDirection,
+                value: _iOwe ? l.debtPlanIOwe : l.debtPlanTheyOwe,
+                selected: _iOwe,
+                submits: false,
+                onSelected: (v) => setState(() {
+                  _iOwe = v;
+                  if (!v && _creditor == _Creditor.card) {
+                    _creditor = _Creditor.person;
+                  }
+                }),
+                options: [
+                  SheetOption(value: true, label: l.debtPlanIOwe),
+                  SheetOption(value: false, label: l.debtPlanTheyOwe),
+                ],
+              ),
+              SettingDropdownRow<_Creditor>(
+                key: const ValueKey('debtPlanCreditorKind'),
+                label: l.debtPlanCreditor,
+                value: _creditorLabel(l, _creditor),
+                selected: _creditor,
+                submits: false,
+                onSelected: (c) => setState(() => _creditor = c),
+                options: [
+                  for (final c in _Creditor.values)
+                    if (_iOwe || c != _Creditor.card)
+                      SheetOption(value: c, label: _creditorLabel(l, c)),
+                ],
+              ),
+              InfoRow(
+                key: const ValueKey('debtPlanCreditorPick'),
+                label: _creditorLabel(l, _creditor),
+                value: _creditorValue() ?? '—',
+                showChevron: true,
+                onTap: _pickCreditor,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PpForgeSpacing.md,
+                  vertical: PpForgeSpacing.sm,
+                ),
+                child: PpForgeInput(
+                  key: const ValueKey('debtPlanDescription'),
+                  controller: _description,
+                  label: l.debtPlanDescription,
+                ),
+              ),
+              if (!card && _iOwe)
                 SettingDropdownRow<bool>(
-                  key: const ValueKey('debtPlanDirection'),
-                  label: l.debtPlanDirection,
-                  value: _iOwe ? l.debtPlanIOwe : l.debtPlanTheyOwe,
-                  selected: _iOwe,
+                  key: const ValueKey('debtPlanOrigin'),
+                  label: l.debtPlanOrigin,
+                  value: _cash
+                      ? l.debtPlanOriginCash
+                      : l.debtPlanOriginPurchase,
+                  selected: _cash,
                   submits: false,
-                  onSelected: (v) => setState(() {
-                    _iOwe = v;
-                    if (!v && _creditor == _Creditor.card) {
-                      _creditor = _Creditor.person;
-                    }
-                  }),
+                  onSelected: (v) => setState(() => _cash = v),
                   options: [
-                    SheetOption(value: true, label: l.debtPlanIOwe),
-                    SheetOption(value: false, label: l.debtPlanTheyOwe),
+                    SheetOption(value: false, label: l.debtPlanOriginPurchase),
+                    SheetOption(value: true, label: l.debtPlanOriginCash),
                   ],
                 ),
-                SettingDropdownRow<_Creditor>(
-                  key: const ValueKey('debtPlanCreditorKind'),
-                  label: l.debtPlanCreditor,
-                  value: _creditorLabel(l, _creditor),
-                  selected: _creditor,
-                  submits: false,
-                  onSelected: (c) => setState(() => _creditor = c),
-                  options: [
-                    for (final c in _Creditor.values)
-                      if (_iOwe || c != _Creditor.card)
-                        SheetOption(value: c, label: _creditorLabel(l, c)),
-                  ],
-                ),
+              if (card || (!_cash && _iOwe))
                 InfoRow(
-                  key: const ValueKey('debtPlanCreditorPick'),
-                  label: _creditorLabel(l, _creditor),
-                  value: _creditorValue() ?? '—',
+                  key: const ValueKey('debtPlanCategory'),
+                  label: l.debtPlanCategory,
+                  value: _categoryName ?? '—',
                   showChevron: true,
-                  onTap: _pickCreditor,
+                  onTap: _pickCategory,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: PpForgeSpacing.md,
-                    vertical: PpForgeSpacing.sm,
-                  ),
-                  child: PpForgeInput(
-                    key: const ValueKey('debtPlanDescription'),
-                    controller: _description,
-                    label: l.debtPlanDescription,
-                  ),
+              if (!card && (_cash || !_iOwe))
+                InfoRow(
+                  key: const ValueKey('debtPlanOpening'),
+                  label: l.debtPlanOpeningWallet,
+                  value: _opening?.name ?? '—',
+                  showChevron: true,
+                  onTap: _pickOpening,
                 ),
-                if (!card && _iOwe)
-                  SettingDropdownRow<bool>(
-                    key: const ValueKey('debtPlanOrigin'),
-                    label: l.debtPlanOrigin,
-                    value: _cash
-                        ? l.debtPlanOriginCash
-                        : l.debtPlanOriginPurchase,
-                    selected: _cash,
-                    submits: false,
-                    onSelected: (v) => setState(() => _cash = v),
-                    options: [
-                      SheetOption(
-                        value: false,
-                        label: l.debtPlanOriginPurchase,
-                      ),
-                      SheetOption(value: true, label: l.debtPlanOriginCash),
-                    ],
-                  ),
-                if (card || (!_cash && _iOwe))
-                  InfoRow(
-                    key: const ValueKey('debtPlanCategory'),
-                    label: l.debtPlanCategory,
-                    value: _categoryName ?? '—',
-                    showChevron: true,
-                    onTap: _pickCategory,
-                  ),
-                if (!card && (_cash || !_iOwe))
-                  InfoRow(
-                    key: const ValueKey('debtPlanOpening'),
-                    label: l.debtPlanOpeningWallet,
-                    value: _opening?.name ?? '—',
-                    showChevron: true,
-                    onTap: _pickOpening,
-                  ),
-              ],
-            ),
-            const SizedBox(height: PpForgeSpacing.md),
-            RecurringPlanForm(
-              plan: _plan,
-              onChanged: (p) => setState(() => _plan = p),
-            ),
-            const SizedBox(height: PpForgeSpacing.md),
-            InfoBox(
-              rows: [
-                if (card) InfoRow(label: l.debtPlanHintCard),
-                InfoRow(label: l.debtPlanHintReminder),
-              ],
-            ),
-            const SizedBox(height: PpForgeSpacing.lg),
-            PpForgeButton(
-              key: const ValueKey('debtPlanSave'),
-              label: l.debtPlanSave,
-              expand: true,
-              loading: _saving,
-              onPressed: _ready && !_saving ? _save : null,
-            ),
-          ],
-        ),
+            ],
+          ),
+          (_) => RecurringPlanForm(
+            plan: _plan,
+            onChanged: (p) => setState(() => _plan = p),
+          ),
+          (_) => InfoBox(
+            rows: [
+              if (card) InfoRow(label: l.debtPlanHintCard),
+              InfoRow(label: l.debtPlanHintReminder),
+            ],
+          ),
+          (_) => PpForgeButton(
+            key: const ValueKey('debtPlanSave'),
+            label: l.debtPlanSave,
+            expand: true,
+            loading: _saving,
+            onPressed: _ready && !_saving ? _save : null,
+          ),
+        ],
       ),
     );
   }

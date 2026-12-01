@@ -198,6 +198,40 @@ class _RulePageState extends State<RulePage> {
     _change(d);
   }
 
+  /// The expense's source card: จ่ายเอง → a wallet, คนจ่ายให้ → a person
+  /// (my expense + my debt to them).
+  Future<void> _pickSource() async {
+    final l = AppLocalizations.of(context)!;
+    // two big tiles side by side, as on the More page
+    final picked = await showPpForgeSheet<bool>(
+      context,
+      title: l.rulePayer,
+      padded: true,
+      builder: (sheet) => CardGrid(
+        children: [
+          TileCard(
+            key: const ValueKey('rulePayerMe'),
+            icon: AppIcons.wallet,
+            title: l.rulePayerMe,
+            subtitle: l.rulePayerMeHint,
+            color: Theme.of(context).colorScheme.primary,
+            onTap: () => Navigator.of(sheet).pop(false),
+          ),
+          TileCard(
+            key: const ValueKey('rulePayerOther'),
+            icon: AppIcons.contact,
+            title: l.recurringSourcePaidBy,
+            subtitle: l.rulePayerOtherHint,
+            color: ModuleColors.of(context).debt,
+            onTap: () => Navigator.of(sheet).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await (picked ? _pickPaidBy() : _pickWallet(to: false));
+  }
+
   Future<void> _pickWallet({required bool to}) async {
     final l = AppLocalizations.of(context)!;
     final r = await AccountPicker.one(
@@ -528,7 +562,7 @@ class _RulePageState extends State<RulePage> {
       body: d == null
           ? (_loadError != null
                 ? ErrorView(error: _loadError!, onRetry: _load)
-                : const Center(child: CircularProgressIndicator.adaptive()))
+                : const DetailPageSkeleton())
           : _body(l, d, title, name),
     );
   }
@@ -536,21 +570,17 @@ class _RulePageState extends State<RulePage> {
   Widget _body(AppLocalizations l, RuleDraft d, String title, String name) {
     final scheme = Theme.of(context).colorScheme;
     final paused = _line?.status == RecurringStatus.paused;
-    return ListView(
-      padding: AppPage.scrollPadding(context),
-      children: [
-        _header(l, d, title, name, paused),
-        if (paused) ...[
-          const SizedBox(height: PpForgeSpacing.md),
-          _pausedBanner(l),
-        ],
-        if (_fromPage && widget.args.fromPage != null) ...[
-          const SizedBox(height: PpForgeSpacing.md),
-          _intoRow(l),
-        ],
-        const SizedBox(height: PpForgeSpacing.md),
-        SectionCard(
-          first: true,
+    // the page template clears the top bar and spaces the sections
+    return DetailPageBody(
+      hero: _header(l, d, title, name, paused),
+      // a saved rule reloads; a new one or a draft has nothing to load
+      onRefresh: _isDraft || widget.ruleId == null ? null : _load,
+      bottomInset: PpForgeSpacing.huge,
+      sections: [
+        if (paused) (_) => _pausedBanner(l),
+        if (_fromPage && widget.args.fromPage != null) (_) => _intoRow(l),
+        (first) => SectionCard(
+          first: first,
           children: [
             SettingDropdownRow<RecurringKind>(
               key: const ValueKey('ruleType'),
@@ -578,17 +608,12 @@ class _RulePageState extends State<RulePage> {
               ),
           ],
         ),
-        const SizedBox(height: PpForgeSpacing.md),
-        _moneyCard(l, d, scheme),
-        const SizedBox(height: PpForgeSpacing.md),
-        _entryCards(l, d),
-        const SizedBox(height: PpForgeSpacing.md),
-        _periodSection(l, d),
-        const SizedBox(height: PpForgeSpacing.md),
-        _dueSection(l, d),
-        if (!d.isNew || _isDraft) ...[
-          const SizedBox(height: PpForgeSpacing.lg),
-          PpForgeButton(
+        (_) => _moneyCard(l, d, scheme),
+        (_) => _entryCards(l, d),
+        (_) => _periodSection(l, d),
+        (_) => _dueSection(l, d),
+        if (!d.isNew || _isDraft)
+          (_) => PpForgeButton(
             key: const ValueKey('ruleDelete'),
             label: l.ruleDelete,
             kind: ButtonIconKind.delete,
@@ -596,8 +621,6 @@ class _RulePageState extends State<RulePage> {
             expand: true,
             onPressed: _delete,
           ),
-        ],
-        const SizedBox(height: PpForgeSpacing.xl),
       ],
     );
   }
@@ -754,11 +777,19 @@ class _RulePageState extends State<RulePage> {
               ),
           ],
         ),
+        // the amount in quick create's framed box; the row above names it
         if (d.planId == null && d.repaysRuleId == null)
-          HeroAmountField(
+          PpForgeInput.card(
+            key: const ValueKey('ruleAmount'),
             controller: _amountText,
-            label: d.ask ? l.ruleAmountAskValue : l.ruleAmountPerRound,
-            symbol: context.readUserCurrencySymbol,
+            type: PpForgeInputType.amount,
+            size: PpForgeInputSize.hero,
+            currencySymbol: context.readUserCurrencySymbol,
+            focusColor: money,
+            hint: '0',
+            hideHintOnFocus: true,
+            underline: true,
+            boxed: true,
             helper: hint != null
                 ? l.rulePrefillHint(moneyString(context, hint))
                 : null,
@@ -783,6 +814,8 @@ class _RulePageState extends State<RulePage> {
     final accounts = context.watch<AccountsCubit>();
     final account = accounts.byId(d.account?.id ?? '');
     final toAccount = accounts.byId(d.toAccount?.id ?? '');
+    // an expense's source asks จ่ายเอง | คนจ่ายให้ first
+    final askSource = d.type == RecurringKind.expense && d.repaysRuleId == null;
     Widget wallet(Account? a, String label, {bool to = false}) =>
         WalletPickCard(
           key: ValueKey(to ? 'ruleToWallet' : 'ruleWallet'),
@@ -796,7 +829,7 @@ class _RulePageState extends State<RulePage> {
           errorText: _walletMissing && a == null && d.paidBy == null
               ? l.ruleWalletRequired
               : null,
-          onTap: () => _pickWallet(to: to),
+          onTap: !to && askSource ? _pickSource : () => _pickWallet(to: to),
         );
     final children = <Widget>[];
     switch (d.type) {
@@ -905,7 +938,7 @@ class _RulePageState extends State<RulePage> {
                   avatar: d.paidBy!.avatar,
                   size: 32,
                 ),
-                onTap: _pickPaidBy,
+                onTap: _pickSource,
                 trailing: PpForgeIconButton(
                   icon: AppIcons.close,
                   tooltip: l.commonRemove,
@@ -925,20 +958,6 @@ class _RulePageState extends State<RulePage> {
             ),
           ),
         );
-        if (d.type == RecurringKind.expense && d.paidBy == null) {
-          children.add(
-            Align(
-              alignment: Alignment.centerRight,
-              child: PpForgeButton(
-                key: const ValueKey('rulePickPaidBy'),
-                label: l.recurringSourcePaidBy,
-                variant: PpForgeButtonVariant.text,
-                size: PpForgeButtonSize.chip,
-                onPressed: _pickPaidBy,
-              ),
-            ),
-          );
-        }
     }
     if (d.type != RecurringKind.saving && d.type != RecurringKind.debt) {
       children.add(

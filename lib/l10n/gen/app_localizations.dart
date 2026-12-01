@@ -7237,12 +7237,6 @@ abstract class AppLocalizations {
   /// **'Set up saving'**
   String get rulesBoxSavingAdd;
 
-  /// No description provided for @rulesBoxCardAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Set up the bill'**
-  String get rulesBoxCardAdd;
-
   /// No description provided for @rulesBoxCardPlanNote.
   ///
   /// In en, this message translates to:
@@ -7278,12 +7272,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pay {name}'**
   String rulesNewNamePerson(String name);
-
-  /// No description provided for @rulesNewNameCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Pay {name} bill'**
-  String rulesNewNameCard(String name);
 
   /// No description provided for @rulesNewNamePlan.
   ///
@@ -7441,12 +7429,6 @@ abstract class AppLocalizations {
   /// **'Each round'**
   String get ruleAmountAsk;
 
-  /// No description provided for @ruleAmountAskValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Typed on confirm'**
-  String get ruleAmountAskValue;
-
   /// No description provided for @ruleAmountSchedule.
   ///
   /// In en, this message translates to:
@@ -7530,6 +7512,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete rule'**
   String get ruleDelete;
+
+  /// No description provided for @rulePayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Who pays'**
+  String get rulePayer;
+
+  /// No description provided for @rulePayerMe.
+  ///
+  /// In en, this message translates to:
+  /// **'I pay'**
+  String get rulePayerMe;
+
+  /// No description provided for @rulePayerMeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From a wallet or card'**
+  String get rulePayerMeHint;
+
+  /// No description provided for @rulePayerOtherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone pays first; I owe them'**
+  String get rulePayerOtherHint;
 
   /// No description provided for @ruleDeleteConfirm.
   ///
@@ -8995,12 +9001,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Owe me | {count} people'**
   String fpDebtsOwedToMeTile(int count);
-
-  /// No description provided for @fpDebtsIOweTile.
-  ///
-  /// In en, this message translates to:
-  /// **'I owe | {count} people'**
-  String fpDebtsIOweTile(int count);
 
   /// No description provided for @fpDebtsDaysOutstanding.
   ///
@@ -10730,12 +10730,6 @@ abstract class AppLocalizations {
   /// **'Skip this occurrence?'**
   String get fpRecurringSkipTitle;
 
-  /// No description provided for @fpRecurringSkipBody.
-  ///
-  /// In en, this message translates to:
-  /// **'It will not become a draft in pending. You can restore it later.'**
-  String get fpRecurringSkipBody;
-
   /// No description provided for @fpRecurringReminderHint.
   ///
   /// In en, this message translates to:
@@ -11389,11 +11383,101 @@ abstract class AppLocalizations {
   /// **'Wallet balance unchanged'**
   String get debtTxHintOff;
 
-  /// No description provided for @debtsHeroNet.
+  /// No description provided for @debtsHeroNetLabel.
   ///
   /// In en, this message translates to:
-  /// **'Net debts | {count} people'**
-  String debtsHeroNet(int count);
+  /// **'Net debt'**
+  String get debtsHeroNetLabel;
+
+  /// No description provided for @debtsCountCards.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 card} other{{count} cards}}'**
+  String debtsCountCards(int count);
+
+  /// No description provided for @debtsCountInstitutions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 institution} other{{count} institutions}}'**
+  String debtsCountInstitutions(int count);
+
+  /// No description provided for @debtsCountPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String debtsCountPeople(int count);
+
+  /// No description provided for @debtsIOweTileN.
+  ///
+  /// In en, this message translates to:
+  /// **'I owe | {count}'**
+  String debtsIOweTileN(int count);
+
+  /// No description provided for @debtsPlansPerMonthN.
+  ///
+  /// In en, this message translates to:
+  /// **'Instalments a month | {count}'**
+  String debtsPlansPerMonthN(int count);
+
+  /// No description provided for @debtsRowBillSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'spent {spending} + instalments {installments}'**
+  String debtsRowBillSplit(String spending, String installments);
+
+  /// No description provided for @debtsRowCardPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {done}/{count} · {amount} billed on day {day}'**
+  String debtsRowCardPlan(int done, int count, String amount, int day);
+
+  /// No description provided for @debtsRowPlanRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {seq}/{count}'**
+  String debtsRowPlanRound(int seq, int count);
+
+  /// No description provided for @debtsRowPlanSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'principal {principal} + interest {interest}'**
+  String debtsRowPlanSplit(String principal, String interest);
+
+  /// No description provided for @debtsRuleBillOk.
+  ///
+  /// In en, this message translates to:
+  /// **'bill rule ✓'**
+  String get debtsRuleBillOk;
+
+  /// No description provided for @debtsRulePlanOk.
+  ///
+  /// In en, this message translates to:
+  /// **'round rule ✓'**
+  String get debtsRulePlanOk;
+
+  /// No description provided for @debtsRulesOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{rule ✓} other{{count} rules ✓}}'**
+  String debtsRulesOk(int count);
+
+  /// No description provided for @debtsRuleAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'amount asked'**
+  String get debtsRuleAsk;
+
+  /// No description provided for @debtsGroupExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show rows'**
+  String get debtsGroupExpand;
+
+  /// No description provided for @debtsGroupCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide rows'**
+  String get debtsGroupCollapse;
 
   /// No description provided for @debtsFilterAll.
   ///
@@ -11406,12 +11490,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open over 30 days'**
   String get debtsOver30Label;
-
-  /// No description provided for @debtsPeopleCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} people'**
-  String debtsPeopleCount(int count);
 
   /// No description provided for @debtPersonSince.
   ///
@@ -11580,12 +11658,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days} days overdue'**
   String debtOverdueDays(int days);
-
-  /// No description provided for @debtsOwingDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Owing for {days} days'**
-  String debtsOwingDays(int days);
 
   /// No description provided for @debtLinkTx.
   ///
@@ -13669,18 +13741,6 @@ abstract class AppLocalizations {
   /// **'People'**
   String get debtsSectionPeople;
 
-  /// No description provided for @debtsSeeAll.
-  ///
-  /// In en, this message translates to:
-  /// **'See all {n}'**
-  String debtsSeeAll(int n);
-
-  /// No description provided for @debtsOpenPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get debtsOpenPage;
-
   /// No description provided for @debtsGeneral.
   ///
   /// In en, this message translates to:
@@ -13752,12 +13812,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To pay this month'**
   String get debtsThisMonthPay;
-
-  /// No description provided for @debtsThisMonthReceive.
-  ///
-  /// In en, this message translates to:
-  /// **'To receive this month'**
-  String get debtsThisMonthReceive;
 
   /// No description provided for @debtsInstitutionInfo.
   ///
@@ -13849,23 +13903,11 @@ abstract class AppLocalizations {
   /// **'Cards / PayLater'**
   String get debtsSectionCards;
 
-  /// No description provided for @debtCardOwed.
-  ///
-  /// In en, this message translates to:
-  /// **'Owed on the card'**
-  String get debtCardOwed;
-
   /// No description provided for @debtCardBill.
   ///
   /// In en, this message translates to:
   /// **'Last bill'**
   String get debtCardBill;
-
-  /// No description provided for @debtCardSpending.
-  ///
-  /// In en, this message translates to:
-  /// **'Spent in the cycle'**
-  String get debtCardSpending;
 
   /// No description provided for @debtCardBilledInstallments.
   ///
@@ -13878,24 +13920,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paid'**
   String get debtCardPaid;
-
-  /// No description provided for @debtCardLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left to pay'**
-  String get debtCardLeft;
-
-  /// No description provided for @debtCardUnbilled.
-  ///
-  /// In en, this message translates to:
-  /// **'Installments not billed yet'**
-  String get debtCardUnbilled;
-
-  /// No description provided for @debtCardPlans.
-  ///
-  /// In en, this message translates to:
-  /// **'Installments on this card'**
-  String get debtCardPlans;
 
   /// No description provided for @debtCardDue.
   ///
@@ -14125,12 +14149,6 @@ abstract class AppLocalizations {
   /// **'A recurring item keeps its type. Delete it and create a new one.'**
   String get errRecurringTypeFixed;
 
-  /// No description provided for @debtsPlansPerMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Installments a month · {count} plans'**
-  String debtsPlansPerMonth(int count);
-
   /// No description provided for @debtPlanCountLabel.
   ///
   /// In en, this message translates to:
@@ -14227,17 +14245,41 @@ abstract class AppLocalizations {
   /// **'Show less'**
   String get debtPlanLess;
 
-  /// No description provided for @debtCardLimit.
+  /// No description provided for @debtCardRingLeft.
   ///
   /// In en, this message translates to:
-  /// **'Limit {amount}'**
-  String debtCardLimit(String amount);
+  /// **'Limit left'**
+  String get debtCardRingLeft;
 
-  /// No description provided for @debtCardUsed.
+  /// No description provided for @debtCardRingOf.
   ///
   /// In en, this message translates to:
-  /// **'{pct}% of the limit used'**
-  String debtCardUsed(String pct);
+  /// **'of {amount}'**
+  String debtCardRingOf(String amount);
+
+  /// No description provided for @debtCardFactSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill (no instalments)'**
+  String get debtCardFactSpending;
+
+  /// No description provided for @debtCardFactInstalments.
+  ///
+  /// In en, this message translates to:
+  /// **'Instalments this month'**
+  String get debtCardFactInstalments;
+
+  /// No description provided for @debtCardFactTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get debtCardFactTotal;
+
+  /// No description provided for @debtCardCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement {date}'**
+  String debtCardCut(String date);
 
   /// No description provided for @debtCardBillOf.
   ///
@@ -14245,23 +14287,11 @@ abstract class AppLocalizations {
   /// **'Bill of this cycle (closed {date})'**
   String debtCardBillOf(String date);
 
-  /// No description provided for @debtCardPlanRound.
-  ///
-  /// In en, this message translates to:
-  /// **'round {round}'**
-  String debtCardPlanRound(String round);
-
   /// No description provided for @debtCardNewPlan.
   ///
   /// In en, this message translates to:
   /// **'New installment'**
   String get debtCardNewPlan;
-
-  /// No description provided for @debtCardPlanBought.
-  ///
-  /// In en, this message translates to:
-  /// **'bought {date} {amount}'**
-  String debtCardPlanBought(String date, String amount);
 
   /// No description provided for @debtCardRows.
   ///
@@ -14358,12 +14388,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Interest'**
   String get debtPlanInterestLabel;
-
-  /// No description provided for @debtCardCycleRows.
-  ///
-  /// In en, this message translates to:
-  /// **'Rows in this bill'**
-  String get debtCardCycleRows;
 
   /// No description provided for @quickInstallmentFirstDue.
   ///

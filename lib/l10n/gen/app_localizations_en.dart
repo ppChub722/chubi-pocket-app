@@ -4282,9 +4282,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesBoxSavingAdd => 'Set up saving';
 
   @override
-  String get rulesBoxCardAdd => 'Set up the bill';
-
-  @override
   String get rulesBoxCardPlanNote => 'Paid through the bill · no rule';
 
   @override
@@ -4307,11 +4304,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String rulesNewNamePerson(String name) {
     return 'Pay $name';
-  }
-
-  @override
-  String rulesNewNameCard(String name) {
-    return 'Pay $name bill';
   }
 
   @override
@@ -4409,9 +4401,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleAmountAsk => 'Each round';
 
   @override
-  String get ruleAmountAskValue => 'Typed on confirm';
-
-  @override
   String get ruleAmountSchedule => 'Follows the plan';
 
   @override
@@ -4473,6 +4462,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ruleDelete => 'Delete rule';
+
+  @override
+  String get rulePayer => 'Who pays';
+
+  @override
+  String get rulePayerMe => 'I pay';
+
+  @override
+  String get rulePayerMeHint => 'From a wallet or card';
+
+  @override
+  String get rulePayerOtherHint => 'Someone pays first; I owe them';
 
   @override
   String get ruleDeleteConfirm => 'Delete this rule? Recorded rounds stay';
@@ -5309,11 +5310,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String fpDebtsOwedToMeTile(int count) {
     return 'Owe me | $count people';
-  }
-
-  @override
-  String fpDebtsIOweTile(int count) {
-    return 'I owe | $count people';
   }
 
   @override
@@ -6310,10 +6306,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fpRecurringSkipTitle => 'Skip this occurrence?';
 
   @override
-  String get fpRecurringSkipBody =>
-      'It will not become a draft in pending. You can restore it later.';
-
-  @override
   String get fpRecurringReminderHint =>
       'No amount needed. On the day, enter the real amount in the draft.';
 
@@ -6706,20 +6698,102 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debtTxHintOff => 'Wallet balance unchanged';
 
   @override
-  String debtsHeroNet(int count) {
-    return 'Net debts | $count people';
+  String get debtsHeroNetLabel => 'Net debt';
+
+  @override
+  String debtsCountCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards',
+      one: '1 card',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String debtsCountInstitutions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count institutions',
+      one: '1 institution',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String debtsCountPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String debtsIOweTileN(int count) {
+    return 'I owe | $count';
+  }
+
+  @override
+  String debtsPlansPerMonthN(int count) {
+    return 'Instalments a month | $count';
+  }
+
+  @override
+  String debtsRowBillSplit(String spending, String installments) {
+    return 'spent $spending + instalments $installments';
+  }
+
+  @override
+  String debtsRowCardPlan(int done, int count, String amount, int day) {
+    return 'Round $done/$count · $amount billed on day $day';
+  }
+
+  @override
+  String debtsRowPlanRound(int seq, int count) {
+    return 'Round $seq/$count';
+  }
+
+  @override
+  String debtsRowPlanSplit(String principal, String interest) {
+    return 'principal $principal + interest $interest';
+  }
+
+  @override
+  String get debtsRuleBillOk => 'bill rule ✓';
+
+  @override
+  String get debtsRulePlanOk => 'round rule ✓';
+
+  @override
+  String debtsRulesOk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rules ✓',
+      one: 'rule ✓',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get debtsRuleAsk => 'amount asked';
+
+  @override
+  String get debtsGroupExpand => 'Show rows';
+
+  @override
+  String get debtsGroupCollapse => 'Hide rows';
 
   @override
   String get debtsFilterAll => 'All';
 
   @override
   String get debtsOver30Label => 'Open over 30 days';
-
-  @override
-  String debtsPeopleCount(int count) {
-    return '$count people';
-  }
 
   @override
   String debtPersonSince(String month) {
@@ -6833,11 +6907,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String debtOverdueDays(int days) {
     return '$days days overdue';
-  }
-
-  @override
-  String debtsOwingDays(int days) {
-    return 'Owing for $days days';
   }
 
   @override
@@ -8055,14 +8124,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debtsSectionPeople => 'People';
 
   @override
-  String debtsSeeAll(int n) {
-    return 'See all $n';
-  }
-
-  @override
-  String get debtsOpenPage => 'Open';
-
-  @override
   String get debtsGeneral => 'General debts';
 
   @override
@@ -8107,9 +8168,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get debtsThisMonthPay => 'To pay this month';
-
-  @override
-  String get debtsThisMonthReceive => 'To receive this month';
 
   @override
   String get debtsInstitutionInfo => 'Institution info';
@@ -8160,28 +8218,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debtsSectionCards => 'Cards / PayLater';
 
   @override
-  String get debtCardOwed => 'Owed on the card';
-
-  @override
   String get debtCardBill => 'Last bill';
-
-  @override
-  String get debtCardSpending => 'Spent in the cycle';
 
   @override
   String get debtCardBilledInstallments => 'Installments in the cycle';
 
   @override
   String get debtCardPaid => 'Paid';
-
-  @override
-  String get debtCardLeft => 'Left to pay';
-
-  @override
-  String get debtCardUnbilled => 'Installments not billed yet';
-
-  @override
-  String get debtCardPlans => 'Installments on this card';
 
   @override
   String debtCardDue(String date) {
@@ -8308,11 +8351,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'A recurring item keeps its type. Delete it and create a new one.';
 
   @override
-  String debtsPlansPerMonth(int count) {
-    return 'Installments a month · $count plans';
-  }
-
-  @override
   String debtPlanCountLabel(String count) {
     return '$count installments';
   }
@@ -8373,13 +8411,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debtPlanLess => 'Show less';
 
   @override
-  String debtCardLimit(String amount) {
-    return 'Limit $amount';
+  String get debtCardRingLeft => 'Limit left';
+
+  @override
+  String debtCardRingOf(String amount) {
+    return 'of $amount';
   }
 
   @override
-  String debtCardUsed(String pct) {
-    return '$pct% of the limit used';
+  String get debtCardFactSpending => 'Bill (no instalments)';
+
+  @override
+  String get debtCardFactInstalments => 'Instalments this month';
+
+  @override
+  String get debtCardFactTotal => 'Total';
+
+  @override
+  String debtCardCut(String date) {
+    return 'Statement $date';
   }
 
   @override
@@ -8388,17 +8438,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String debtCardPlanRound(String round) {
-    return 'round $round';
-  }
-
-  @override
   String get debtCardNewPlan => 'New installment';
-
-  @override
-  String debtCardPlanBought(String date, String amount) {
-    return 'bought $date $amount';
-  }
 
   @override
   String get debtCardRows => 'Rows on this card';
@@ -8453,9 +8493,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get debtPlanInterestLabel => 'Interest';
-
-  @override
-  String get debtCardCycleRows => 'Rows in this bill';
 
   @override
   String get quickInstallmentFirstDue => 'First installment billed';
