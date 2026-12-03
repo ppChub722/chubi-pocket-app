@@ -60,47 +60,26 @@ class _RecurrenceSheet extends StatefulWidget {
 }
 
 class _RecurrenceSheetState extends State<_RecurrenceSheet> {
-  late RecurrenceRule _rule = RecurrenceChoices.normalize(widget.initial);
+  late final RecurrenceRule _start = RecurrenceChoices.normalize(
+    widget.initial,
+  );
+  late RecurrenceRule _rule = _start;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final strings = PpForgeConfig.stringsOf(context);
-    return PpForgeSheetScaffold(
+    return FormSheet(
       title: widget.title ?? l.recurSheetTitle,
-      footer: Row(
-        children: [
-          Expanded(
-            child: PpForgeButton(
-              label: strings.cancel,
-              kind: ButtonIconKind.cancel,
-              variant: PpForgeButtonVariant.outlined,
-              size: PpForgeButtonSize.large,
-              expand: true,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-          const SizedBox(width: PpForgeSpacing.md),
-          Expanded(
-            child: PpForgeButton(
-              label: l.commonOk,
-              kind: ButtonIconKind.confirm,
-              size: PpForgeButtonSize.large,
-              expand: true,
-              onPressed: () => Navigator.of(context).pop(_rule),
-            ),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: PpForgeSpacing.lg),
-        child: RecurrenceEditor(
-          initial: widget.initial,
-          simple: widget.simple,
-          showEnd: widget.showEnd,
-          amount: widget.amount,
-          onChanged: (r) => _rule = r,
-        ),
+      primaryLabel: l.commonOk,
+      primaryKind: ButtonIconKind.confirm,
+      dirty: _rule != _start,
+      onPrimary: () => Navigator.of(context).pop(_rule),
+      child: RecurrenceEditor(
+        initial: widget.initial,
+        simple: widget.simple,
+        showEnd: widget.showEnd,
+        amount: widget.amount,
+        onChanged: (r) => setState(() => _rule = r),
       ),
     );
   }

@@ -358,6 +358,7 @@ class _AvatarColorsPanelState extends State<AvatarColorsPanel> {
           ),
           const PpForgeDivider(),
           ModeActionBar(
+            glass: false,
             canSave: true,
             canUndo: _undo.isNotEmpty,
             undoTooltip: l.commonUndo,

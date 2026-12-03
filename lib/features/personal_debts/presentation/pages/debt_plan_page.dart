@@ -115,65 +115,16 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
   /// แก้งวดนี้: its due date, amount and interest (principal = the rest).
   Future<void> _editOne(PlanInstallment i) async {
     final l = AppLocalizations.of(context)!;
-    final amount = TextEditingController(text: _plain(i.amount));
-    final interest = TextEditingController(text: _plain(i.interest));
-    var due = i.dueDate;
-    final ok = await showPpForgeSheet<bool>(
+    final r = await showPpForgeSheetCustom<_OneEdit>(
       context,
-      title: l.debtPlanEditOne,
-      padded: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InfoRow(
-              label: l.debtPlanStart,
-              valueWidget: DatePickChip(
-                date: due,
-                onPick: () async {
-                  final r = await PpForgeDatePicker.show(
-                    ctx,
-                    initial: due,
-                    first: DateTime(2000),
-                    last: DateTime(2100),
-                  );
-                  if (r is PpForgeDatePicked) set(() => due = r.date);
-                },
-              ),
-            ),
-            const SizedBox(height: PpForgeSpacing.sm),
-            PpForgeInput(
-              controller: amount,
-              label: l.debtPlanInstallmentAmount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-            ),
-            const SizedBox(height: PpForgeSpacing.sm),
-            PpForgeInput(
-              controller: interest,
-              label: l.debtPlanInterestLabel,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-            ),
-            const SizedBox(height: PpForgeSpacing.md),
-            PpForgeButton(
-              key: const ValueKey('debtPlanEditSave'),
-              label: l.debtPlanSave,
-              expand: true,
-              onPressed: () => Navigator.of(ctx).pop(true),
-            ),
-          ],
-        ),
+      builder: (_) => _EditOneSheet(
+        installment: i,
+        amount: _plain(i.amount),
+        interest: _plain(i.interest),
       ),
     );
-    final a = AmountInput.parse(amount.text);
-    final it = AmountInput.parse(interest.text);
-    amount.dispose();
-    interest.dispose();
-    if (ok != true || !mounted) return;
+    if (r == null || !mounted) return;
+    final (:due, amount: a, interest: it) = r;
     // owner 2026-11-27: never recalculated by itself; asked, and it overwrites
     final moneyChanged = a != i.amount || it != i.interest;
     final recalc =
@@ -532,5 +483,91 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
         ],
       ),
     ];
+  }
+}
+
+typedef _OneEdit = ({DateTime due, double? amount, double? interest});
+
+/// แก้งวดนี้: its due date, amount and interest (principal = the rest).
+class _EditOneSheet extends StatefulWidget {
+  const _EditOneSheet({
+    required this.installment,
+    required this.amount,
+    required this.interest,
+  });
+
+  final PlanInstallment installment;
+  final String amount;
+  final String interest;
+
+  @override
+  State<_EditOneSheet> createState() => _EditOneSheetState();
+}
+
+class _EditOneSheetState extends State<_EditOneSheet> {
+  late final _amount = TextEditingController(text: widget.amount);
+  late final _interest = TextEditingController(text: widget.interest);
+  late DateTime _due = widget.installment.dueDate;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _interest.dispose();
+    super.dispose();
+  }
+
+  bool get _dirty =>
+      _due != widget.installment.dueDate ||
+      _amount.text != widget.amount ||
+      _interest.text != widget.interest;
+
+  Future<void> _pickDue() async {
+    final r = await PpForgeDatePicker.show(
+      context,
+      initial: _due,
+      first: DateTime(2000),
+      last: DateTime(2100),
+    );
+    if (r is PpForgeDatePicked && mounted) setState(() => _due = r.date);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    const money = TextInputType.numberWithOptions(decimal: true);
+    return FormSheet(
+      title: l.debtPlanEditOne,
+      primaryLabel: l.debtPlanSave,
+      dirty: _dirty,
+      onPrimary: () => Navigator.of(context).pop<_OneEdit>((
+        due: _due,
+        amount: AmountInput.parse(_amount.text),
+        interest: AmountInput.parse(_interest.text),
+      )),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InfoRow(
+            label: l.debtPlanStart,
+            valueWidget: DatePickChip(date: _due, onPick: _pickDue),
+          ),
+          const SizedBox(height: PpForgeSpacing.sm),
+          PpForgeInput(
+            controller: _amount,
+            label: l.debtPlanInstallmentAmount,
+            keyboardType: money,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: PpForgeSpacing.sm),
+          PpForgeInput(
+            controller: _interest,
+            label: l.debtPlanInterestLabel,
+            keyboardType: money,
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+    );
   }
 }

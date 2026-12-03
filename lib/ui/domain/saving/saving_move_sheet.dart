@@ -260,80 +260,71 @@ class _SavingMoveSheetState extends State<SavingMoveSheet> {
     final text = Theme.of(context).textTheme;
     final sum = _sum;
     final ok = _ok;
-    return PpForgeSheetScaffold(
+    return FormSheet(
       title: widget.title,
-      footer: PpForgeButton(
-        label: widget.saveLabel,
-        kind: ButtonIconKind.save,
-        expand: true,
-        submits: true,
-        onPressed: ok ? _save : null,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: PpForgeSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: _end(context, widget.from)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: PpForgeSpacing.sm,
-                  ),
-                  child: Text('→', style: text.titleMedium),
+      primaryLabel: widget.saveLabel,
+      dirty: _touched || _amount.text != AmountInput.format(widget.amount),
+      onPrimary: ok ? _save : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _end(context, widget.from)),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PpForgeSpacing.sm,
                 ),
-                Expanded(child: _end(context, widget.to)),
-              ],
-            ),
-            const SizedBox(height: PpForgeSpacing.md),
-            AmountInput(
-              controller: _amount,
-              label: widget.amountLabel,
-              currencySymbol: widget.currencySymbol,
-              onChanged: (_) => _amountChanged(),
-            ),
-            const SizedBox(height: PpForgeSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.splitTitle,
-                    style: text.titleSmall?.copyWith(color: scheme.primary),
-                  ),
-                ),
-                PpForgeChip(
-                  label: widget.editLabel,
-                  icon: Icons.edit_outlined,
-                  size: ChipSize.mini,
-                  selected: _editing,
-                  onTap: () => setState(() => _editing = !_editing),
-                ),
-              ],
-            ),
-            const SizedBox(height: PpForgeSpacing.sm),
-            PpForgeCard(
-              child: Column(
-                children: [for (final r in widget.splits) _row(context, r)],
+                child: Text('→', style: text.titleMedium),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: PpForgeSpacing.xs,
-                vertical: PpForgeSpacing.sm,
-              ),
-              child: Text(
-                ok
-                    ? widget.sumOkText(sum)
-                    : widget.sumOffText(sum, _amountValue),
-                style: text.bodySmall?.copyWith(
-                  color: ok ? scheme.onSurfaceVariant : scheme.error,
-                  fontWeight: ok ? null : FontWeight.w600,
+              Expanded(child: _end(context, widget.to)),
+            ],
+          ),
+          const SizedBox(height: PpForgeSpacing.md),
+          AmountInput(
+            controller: _amount,
+            label: widget.amountLabel,
+            currencySymbol: widget.currencySymbol,
+            onChanged: (_) => _amountChanged(),
+          ),
+          const SizedBox(height: PpForgeSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.splitTitle,
+                  style: text.titleSmall?.copyWith(color: scheme.primary),
                 ),
               ),
+              PpForgeChip(
+                label: widget.editLabel,
+                icon: Icons.edit_outlined,
+                size: ChipSize.mini,
+                selected: _editing,
+                onTap: () => setState(() => _editing = !_editing),
+              ),
+            ],
+          ),
+          const SizedBox(height: PpForgeSpacing.sm),
+          PpForgeCard(
+            child: Column(
+              children: [for (final r in widget.splits) _row(context, r)],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PpForgeSpacing.xs,
+              vertical: PpForgeSpacing.sm,
+            ),
+            child: Text(
+              ok ? widget.sumOkText(sum) : widget.sumOffText(sum, _amountValue),
+              style: text.bodySmall?.copyWith(
+                color: ok ? scheme.onSurfaceVariant : scheme.error,
+                fontWeight: ok ? null : FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

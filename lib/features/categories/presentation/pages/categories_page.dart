@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,15 +26,8 @@ class CategoriesPage extends StatefulWidget {
   State<CategoriesPage> createState() => _CategoriesPageState();
 }
 
-class _CategoriesPageState extends State<CategoriesPage> {
-  ReorderController? _reorder;
-  bool _savingReorder = false;
-
+class _CategoriesPageState extends State<CategoriesPage> with ReorderModeMixin {
   CategoryType _listType = CategoryType.expense;
-
-  late final ShellNavClaim _shellNav = ShellNavClaim(
-    () => mounted && _reordering,
-  );
 
   final Set<String> _collapsedIds = <String>{};
 
@@ -49,8 +41,6 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   final Set<String> _filterColors = {};
   final Set<String> _filterIcons = {};
-
-  bool get _reordering => _reorder != null;
 
   bool get _filtering =>
       _query.trim().isNotEmpty ||
@@ -71,7 +61,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       _filterIcons.clear();
     });
     _rememberFilters();
-    _reorder?.select(null);
+    reorder?.select(null);
   }
 
   /// The collapsed parents and colour / icon filters remembered on the
@@ -133,85 +123,49 @@ class _CategoriesPageState extends State<CategoriesPage> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _shellNav.attach(context);
-  }
-
-  @override
   void dispose() {
-    _shellNav.dispose();
-    _reorder?.dispose();
     _pages.dispose();
     _search.dispose();
     super.dispose();
   }
 
-  void _enterReorder(List<Category> all, {String? select}) {
-    HapticFeedback.lightImpact();
-    final c = ReorderController(
-      items: CategoryReorderLogic.toOutline(all, types: _types),
-      maxDepth: CategoryTree.maxDepth,
-      collapsed: _collapsedIds,
-    )..addListener(_onReorderChanged);
-    if (select != null) c.select(select);
-    _keepOffset(() => _reorder = c);
-    _shellNav.changed();
-  }
-
   /// The lists run on the page's (nested) primary controller, so the header
   /// and the tabs scroll away with them; a list rebuilt by the mode switch
   /// gets its offset back from its PageStorageKey.
-  void _keepOffset(VoidCallback change) => setState(change);
+  void _enterReorder(List<Category> all, {String? select}) => enterReorder(
+    ReorderController(
+      items: CategoryReorderLogic.toOutline(all, types: _types),
+      maxDepth: CategoryTree.maxDepth,
+      collapsed: _collapsedIds,
+    ),
+    select: select,
+  );
 
   /// The controller may also change the shared collapsed set (a toggle, or a
   /// move that opens a parent): remember it (no PUT when unchanged).
-  void _onReorderChanged() {
-    setState(() {});
-    _rememberCollapsed();
-  }
+  @override
+  void onReorderChanged() => _rememberCollapsed();
 
-  void _backInReorder() {
-    if (!_savingReorder) _exitReorder();
-  }
-
-  void _exitReorder() {
-    final c = _reorder;
-    _keepOffset(() {
-      _reorder = null;
-      _savingReorder = false;
-    });
-    _shellNav.changed();
-    WidgetsBinding.instance.addPostFrameCallback((_) => c?.dispose());
-  }
-
-  Future<void> _saveReorder(List<Category> all) async {
-    final c = _reorder;
-    if (c == null || !c.dirty) {
-      _exitReorder();
-      return;
-    }
+  Future<bool> _saveReorder(List<Category> all, List<OutlineItem> items) async {
     final cubit = context.read<CategoriesCubit>();
     final l = AppLocalizations.of(context)!;
-    setState(() => _savingReorder = true);
     try {
-      await cubit.saveReorder(CategoryReorderLogic.fromOutline(c.items, all));
-      HapticFeedback.mediumImpact();
-      if (!mounted) return;
-      _exitReorder();
+      await cubit.saveReorder(CategoryReorderLogic.fromOutline(items, all));
+      return true;
     } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _savingReorder = false);
-      showPpForgeSnackBar(
-        context,
-        '${l.categoriesReorderSave}: ${errorText(l, e)}',
-        tone: Tone.danger,
-      );
+      if (mounted) {
+        showPpForgeSnackBar(
+          context,
+          '${l.categoriesReorderSave}: ${errorText(l, e)}',
+          tone: Tone.danger,
+        );
+      }
+      return false;
     }
   }
 
   void _toggleCollapse(String id) {
-    final c = _reorder;
+    final c = reorder;
     if (c != null) {
       c.toggleCollapsed(id); // the shared set; c notifies
       return;
@@ -232,7 +186,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         icon: AppIcons.category,
       ),
       () {
-        if (_reordering) return;
+        if (isReordering) return;
         _add(AppLocalizations.of(context)!, _listType);
       },
     ),
@@ -246,71 +200,49 @@ class _CategoriesPageState extends State<CategoriesPage> {
         final all = state.categories;
         final users = all.where((c) => !c.isSystem).toList();
         final typeUsers = users.where((c) => c.type == _listType).toList();
-        final reorder = _reorder;
-        return BusyScope(
-          busy: _savingReorder,
-          child: PopScope(
-            canPop: !_reordering,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && _reordering) _backInReorder();
-            },
-            child: AppPage(
-              topBar: AppTopBar(
-                title: l.categoriesTitle,
-                showBack: true,
-                editing: _reordering,
-                onBack: _reordering ? _backInReorder : null,
-              ),
-              body: TabbedListPageBody<CategoryType>(
-                controller: _pages,
-                selected: _listType,
-                onChanged: _setListType,
-                swipeEnabled: !_reordering,
-                headerBelowTabs: true,
-                header: typeUsers.isEmpty
-                    ? const []
-                    : [_header(l, typeUsers, all)],
-                tabs: [
-                  PpForgeTab(
-                    value: CategoryType.expense,
-                    label: l.categoryTypeExpense,
-                    icon: AppIcons.expense,
-                  ),
-                  PpForgeTab(
-                    value: CategoryType.income,
-                    label: l.categoryTypeIncome,
-                    icon: AppIcons.income,
-                  ),
-                ],
-                pageBuilder: (context, t) => _tab(
-                  l,
-                  state,
-                  t == _listType
-                      ? typeUsers
-                      : users.where((c) => c.type == t).toList(),
-                  all,
-                  t,
+        return reorderScope(
+          AppPage(
+            topBar: AppTopBar(
+              title: l.categoriesTitle,
+              showBack: true,
+              editing: isReordering,
+              onBack: isReordering ? cancelReorder : null,
+            ),
+            body: TabbedListPageBody<CategoryType>(
+              controller: _pages,
+              selected: _listType,
+              onChanged: _setListType,
+              swipeEnabled: !isReordering,
+              headerBelowTabs: true,
+              header: typeUsers.isEmpty
+                  ? const []
+                  : [_header(l, typeUsers, all)],
+              tabs: [
+                PpForgeTab(
+                  value: CategoryType.expense,
+                  label: l.categoryTypeExpense,
+                  icon: AppIcons.expense,
                 ),
+                PpForgeTab(
+                  value: CategoryType.income,
+                  label: l.categoryTypeIncome,
+                  icon: AppIcons.income,
+                ),
+              ],
+              pageBuilder: (context, t) => _tab(
+                l,
+                state,
+                t == _listType
+                    ? typeUsers
+                    : users.where((c) => c.type == t).toList(),
+                all,
+                t,
               ),
-              bottomBar: reorder == null
-                  ? null
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ReorderMoveBar(controller: reorder),
-                        ModeActionBar(
-                          canUndo: reorder.canUndo && !_savingReorder,
-                          canSave: reorder.dirty && !_savingReorder,
-                          saving: _savingReorder,
-                          cancelLabel: l.categoriesReorderCancel,
-                          saveLabel: l.categoriesReorderSave,
-                          undoTooltip: l.categoriesUndo,
-                          onCancel: _backInReorder,
-                          onUndo: reorder.undo,
-                          onSave: () => _saveReorder(all),
-                        ),
-                      ],
-                    ),
+            ),
+            bottomBar: reorderActionBar(
+              cancelLabel: l.categoriesReorderCancel,
+              saveLabel: l.categoriesReorderSave,
+              onSave: (items) => _saveReorder(all, items),
             ),
           ),
         );
@@ -324,7 +256,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     List<Category> all,
   ) {
     final browse = _filterRow(l, typeUsers, all);
-    if (!_reordering) return browse;
+    if (!isReordering) return browse;
     return Stack(
       children: [
         Visibility(
@@ -460,7 +392,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
     List<Category> all,
     CategoryType type,
   ) {
-    final visible = _reordering ? null : _visibleIds(typeUsers);
+    final visible = isReordering ? null : _visibleIds(typeUsers);
     final noMatch = typeUsers.isNotEmpty && visible != null && visible.isEmpty;
     final byId = {for (final c in typeUsers) c.id: c};
     return ListPageBody(
@@ -471,7 +403,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
       error: typeUsers.isEmpty ? state.error : null,
       isEmpty: typeUsers.isEmpty || noMatch,
       // No refresh while reordering (the staged order would be replaced).
-      refreshEnabled: !_reordering,
+      refreshEnabled: !isReordering,
       onRetry: () => context.read<CategoriesCubit>().load(),
       empty: noMatch
           ? EmptyView(
@@ -483,7 +415,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
               icon: AppIcons.category,
               title: l.categoriesEmptyTitle,
               message: l.categoriesEmptyMessage,
-              cta: _reordering
+              cta: isReordering
                   ? null
                   : AddTile(
                       label: l.categoriesAddNew,
@@ -492,7 +424,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
             ),
       sidePadding: 0,
       builder: (context, padding) => ReorderListScope(
-        controller: _reorder,
+        controller: reorder,
         indentStep: PpForgeSpacing.xxl,
         indentBase: PpForgeSpacing.lg,
         dropLabel: (parentId) {
@@ -504,7 +436,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         child: _ListBody(
           users: typeUsers,
           type: type,
-          reorder: _reorder,
+          reorder: reorder,
           visibleIds: visible,
           collapsedIds: _collapsedIds,
           padding: padding,
@@ -515,7 +447,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
               : (id) => _enterReorder(all, select: id),
           onToggleCollapse: _toggleCollapse,
           addLabel: l.categoriesAddNew,
-          onAdd: _reordering ? null : () => _add(l, type),
+          onAdd: isReordering ? null : () => _add(l, type),
         ),
       ),
     );

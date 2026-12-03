@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -113,13 +114,13 @@ class RulePage extends StatefulWidget {
   State<RulePage> createState() => _RulePageState();
 }
 
-class _RulePageState extends State<RulePage> {
-  RuleDraft? _draft;
-  RuleDraft? _initial;
+class _RulePageState extends State<RulePage>
+    with EditModeMixin<RulePage, _PageDraft> {
+  /// False until a saved recurring has loaded (a new one starts loaded).
+  bool _loaded = false;
   RecurringLine? _line;
   RecurringDetail? _detail;
   Object? _loadError;
-  bool _saving = false;
   bool _walletMissing = false;
   bool _personMissing = false;
   bool _amountMissing = false;
@@ -133,9 +134,7 @@ class _RulePageState extends State<RulePage> {
   final _description = TextEditingController();
   final _note = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  PpForgeIconCode? _icon;
   String _tracking = 'other';
-  bool _ownDirty = false;
 
   bool get _isCreate => widget.recurringId == null;
 
@@ -145,43 +144,77 @@ class _RulePageState extends State<RulePage> {
     _amountText = TextEditingController();
     final from = widget.args.fromPage;
     if (from != null) {
-      _name.text = from.newName;
       _tracking = from.trackingType;
-      _setDraft(from.preset);
+      _start(_PageDraft(rule: from.preset, name: from.newName));
     } else if (_isCreate) {
-      _applyPreset();
+      _start(_presetDraft());
     } else {
+      // a placeholder until the recurring loads (the page shows a skeleton)
+      initDraft(
+        _PageDraft(rule: RuleDraft.blank(RecurringKind.expense)),
+        editing: true,
+      );
       unawaited(_load());
     }
   }
 
+  void _start(_PageDraft d) {
+    initDraft(d, editing: true);
+    _loaded = true;
+    onDraftRestored();
+  }
+
+  /// The whole page is the form: cancel leaves it.
+  @override
+  bool get leaveOnCancel => true;
+
+  @override
+  void onDraftRestored() {
+    final d = working;
+    _sync(_name, d.name);
+    _sync(_description, d.description);
+    _sync(_note, d.note);
+    final a = d.rule.amount;
+    final amount = a == null || a <= 0 ? null : a;
+    if (AmountInput.parse(_amountText.text) != amount) {
+      _amountText.text = amount == null ? '' : AmountInput.format(amount);
+    }
+  }
+
+  void _sync(TextEditingController c, String v) {
+    if (c.text != v) c.text = v;
+  }
+
   /// A new recurring from + or quick create's "สร้างรายการประจำ" (the tx's
   /// type, amount, category, wallet and name).
-  void _applyPreset() {
+  _PageDraft _presetDraft() {
     final p = widget.preset;
-    _name.text = p.name ?? '';
     final c = p.categoryId == null
         ? null
         : context.read<CategoriesCubit>().byId(p.categoryId!);
     final a = p.accountId == null
         ? null
         : context.read<AccountsCubit>().byId(p.accountId!);
-    _setDraft(
-      RuleDraft.blank(
-        p.type == null ? RecurringKind.expense : RecurringKind.fromJson(p.type),
-      ).copyWith(
-        amount: p.amount,
-        category: c == null
-            ? null
-            : EmbeddedCategory(
-                id: c.id,
-                name: c.name,
-                type: c.type,
-                iconCode: c.iconCode,
-                parentId: c.parentId,
-              ),
-        account: a == null ? null : _accountRef(a),
-      ),
+    return _PageDraft(
+      name: p.name ?? '',
+      rule:
+          RuleDraft.blank(
+            p.type == null
+                ? RecurringKind.expense
+                : RecurringKind.fromJson(p.type),
+          ).copyWith(
+            amount: p.amount,
+            category: c == null
+                ? null
+                : EmbeddedCategory(
+                    id: c.id,
+                    name: c.name,
+                    type: c.type,
+                    iconCode: c.iconCode,
+                    parentId: c.parentId,
+                  ),
+            account: a == null ? null : _accountRef(a),
+          ),
     );
   }
 
@@ -194,39 +227,36 @@ class _RulePageState extends State<RulePage> {
     super.dispose();
   }
 
-  void _touchOwn() => setState(() => _ownDirty = true);
-
   /// หนี้'s "บันทึกในรายการ": set by the switch, else on for a new one or one
   /// with a wallet.
-  bool? _debtInTx;
-  bool get _inTx => _debtInTx ?? (w.isNew || w.account != null);
+  bool get _inTx => working.debtInTx ?? (w.isNew || w.account != null);
 
   Future<void> _pickIcon() async {
     final l = AppLocalizations.of(context)!;
     final r = await showIconMakerSheet(
       context: context,
       type: IconType.category,
-      initial: _icon,
+      initial: working.icon,
       title: l.recurringFieldIcon,
     );
     if (!mounted || r == null) return;
     if (r is PpForgeIconMakerSelected) {
-      _icon = r.iconCode;
+      applyChange(working.copyWith(icon: () => r.iconCode));
     } else if (r is PpForgeIconMakerRemoved) {
-      _icon = null;
+      applyChange(working.copyWith(icon: () => null));
     }
-    _touchOwn();
   }
 
-  Map<String, dynamic> _own() => {
-    'name': _name.text.trim(),
-    'description': _description.text.trim().isEmpty
-        ? null
-        : _description.text.trim(),
-    'note': _note.text.trim().isEmpty ? null : _note.text.trim(),
-    'icon_code': _icon?.toJson(),
-    'tracking_type': _trackingOf(w),
-  };
+  Map<String, dynamic> _own(_PageDraft d) {
+    String? orNull(String v) => v.trim().isEmpty ? null : v.trim();
+    return {
+      'name': d.name.trim(),
+      'description': orNull(d.description),
+      'note': orNull(d.note),
+      'icon_code': d.icon?.toJson(),
+      'tracking_type': _trackingOf(d.rule),
+    };
+  }
 
   /// The list's group (tracking type), worked out from what the recurring
   /// does (owner 2026-12-01: no field for it); one the app can't tell apart
@@ -247,47 +277,40 @@ class _RulePageState extends State<RulePage> {
     return derived == 'other' && _tracking != 'other' ? _tracking : derived;
   }
 
-  void _setDraft(RuleDraft d) {
-    _draft = d;
-    _initial ??= d;
-    final a = d.amount;
-    _amountText.text = a == null || a <= 0 ? '' : AmountInput.format(a);
-  }
-
   Future<void> _load() async {
     final id = widget.recurringId;
     if (id == null) return;
+    setState(() => _loadError = null);
     try {
       final d = await RecurringRepository.of(context).get(id);
       if (!mounted) return;
       final j = d.page?.json ?? const {};
+      final line = d.page?.lines.firstOrNull;
       setState(() {
         _detail = d;
-        final line = d.page?.lines.firstOrNull;
         _line = line;
-        if (line != null) {
-          _initial = null;
-          _setDraft(RuleDraft.fromLine(line));
-        }
-        _name.text = (j['name'] as String?) ?? '';
-        _description.text = (j['description'] as String?) ?? '';
-        _note.text = (j['note'] as String?) ?? '';
-        _icon = j['icon_code'] is Map<String, dynamic>
-            ? PpForgeIconCode.fromJson(j['icon_code'] as Map<String, dynamic>)
-            : null;
         _tracking = d.page?.trackingType ?? 'other';
-        _ownDirty = false;
       });
+      if (line == null) return;
+      final draft = _PageDraft(
+        rule: RuleDraft.fromLine(line),
+        name: (j['name'] as String?) ?? '',
+        description: (j['description'] as String?) ?? '',
+        note: (j['note'] as String?) ?? '',
+        icon: j['icon_code'] is Map<String, dynamic>
+            ? PpForgeIconCode.fromJson(j['icon_code'] as Map<String, dynamic>)
+            : null,
+      );
+      _loaded = true;
+      rebaseEdit(original: draft, working: draft);
     } catch (e) {
       if (mounted) setState(() => _loadError = e);
     }
   }
 
-  RuleDraft get w => _draft!;
+  RuleDraft get w => working.rule;
 
-  void _change(RuleDraft d) => setState(() => _draft = d);
-
-  bool get _dirty => _draft != _initial || _ownDirty;
+  void _change(RuleDraft d) => applyChange(working.copyWith(rule: d));
 
   // ---- pickers ----
 
@@ -554,17 +577,20 @@ class _RulePageState extends State<RulePage> {
   }
 
   Future<void> _save() async {
+    commitTextSession();
     FocusScope.of(context).unfocus();
     final nameOk = _formKey.currentState?.validate() ?? false;
     if (!_valid() || !nameOk) return;
-    final d = w;
-    setState(() => _saving = true);
+    final page = working;
+    final d = page.rule;
+    setSaving(true);
     try {
       final repo = RecurringRepository.of(context);
       final done = _isCreate
-          ? await repo.createWithRules(recurring: _own(), rules: [d])
-          : await repo.save(widget.recurringId!, _own(), d);
+          ? await repo.createWithRules(recurring: _own(page), rules: [d])
+          : await repo.save(widget.recurringId!, _own(page), d);
       if (!mounted) return;
+      commitSaved(page);
       unawaited(context.read<RecurringDirectoryCubit>().load());
       if (_isCreate && widget.preset.pick) {
         // the recurring picker picks it (owner 2026-11-04)
@@ -575,10 +601,10 @@ class _RulePageState extends State<RulePage> {
         Navigator.of(context).pop(done);
       }
     } on ApiException catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        showErrorSnackBar(context, e);
-      }
+      if (!mounted) return;
+      setSaving(false);
+      final m = pageMessenger;
+      m != null ? showErrorSnackBarOn(m, e) : showErrorSnackBar(context, e);
     }
   }
 
@@ -625,27 +651,26 @@ class _RulePageState extends State<RulePage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final d = _draft;
     final title = _isCreate
         ? l.recurringFormNewCrumb
         : (_detail?.page?.name ?? '');
-    return AppPage(
-      topBar: AppTopBar(title: title, showBack: true),
-      bottomBar: d == null
-          ? null
-          : ModeActionBar(
-              canSave: !_saving && (_dirty || _isCreate),
-              saving: _saving,
-              cancelLabel: PpForgeConfig.stringsOf(context).cancel,
-              saveLabel: PpForgeConfig.stringsOf(context).save,
-              onCancel: () => Navigator.of(context).maybePop(),
-              onSave: _save,
-            ),
-      body: d == null
-          ? (_loadError != null
-                ? ErrorView(error: _loadError!, onRetry: _load)
-                : const DetailPageSkeleton())
-          : Form(key: _formKey, child: _body(l, d)),
+    return editScope(
+      AppPage(
+        topBar: AppTopBar(
+          title: title,
+          showBack: true,
+          editing: isEditing,
+          onBack: handleBack,
+        ),
+        bottomBar: _loaded
+            ? editActionBar(onSave: _save, needsChange: !_isCreate)
+            : null,
+        body: !_loaded
+            ? (_loadError != null
+                  ? ErrorView(error: _loadError!, onRetry: _load)
+                  : const DetailPageSkeleton())
+            : Form(key: _formKey, child: _body(l, w)),
+      ),
     );
   }
 
@@ -655,41 +680,44 @@ class _RulePageState extends State<RulePage> {
     final gap = SizedBox(height: HeroMetrics.of(context).after);
     // every other edit page's template (DetailLayout): hero · info ·
     // settings · note · end zone
-    return DetailLayout(
-      hero: _hero(l, d),
-      // a saved recurring reloads; a new one has nothing to load
-      onRefresh: _isCreate ? null : _load,
-      bottomInset: PpForgeSpacing.huge,
-      info: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (paused) ...[_pausedBanner(l), gap],
-          _entryCards(l, d),
-        ],
-      ),
-      settings: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [_periodSection(l, d), gap, _dueSection(l, d)],
-      ),
-      note: NoteSection(
-        label: l.commonNote,
-        editing: true,
-        controller: _note,
-        maxLength: TextLimits.note,
-        editField: DetailStacked(
+    return Builder(
+      builder: (context) => DetailLayout(
+        hero: _hero(l, d),
+        // a saved recurring reloads; a new one has nothing to load
+        onRefresh: _isCreate ? null : _load,
+        bottomInset: PpForgeSpacing.huge + MediaQuery.paddingOf(context).bottom,
+        info: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (paused) ...[_pausedBanner(l), gap],
+            _entryCards(l, d),
+          ],
+        ),
+        settings: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_periodSection(l, d), gap, _dueSection(l, d)],
+        ),
+        note: NoteSection(
           label: l.commonNote,
-          child: PpForgeInput.inline(
-            key: const ValueKey('recurringNote'),
-            editing: true,
-            controller: _note,
-            maxLines: 3,
-            maxLength: TextLimits.note,
-            hint: l.recurringNoteHint,
-            onChanged: (_) => _touchOwn(),
+          editing: true,
+          controller: _note,
+          maxLength: TextLimits.note,
+          editField: DetailStacked(
+            label: l.commonNote,
+            child: PpForgeInput.inline(
+              key: const ValueKey('recurringNote'),
+              editing: true,
+              controller: _note,
+              maxLines: 3,
+              maxLength: TextLimits.note,
+              hint: l.recurringNoteHint,
+              onChanged: (v) =>
+                  applyTextChange(_Own.note, working.copyWith(note: v)),
+            ),
           ),
         ),
+        endZone: _isCreate || status == null ? null : _endZone(l, status),
       ),
-      endZone: _isCreate || status == null ? null : _endZone(l, status),
     );
   }
 
@@ -748,7 +776,7 @@ class _RulePageState extends State<RulePage> {
   /// ออม), icon / name / description edited in place, รายการ's type chips or
   /// หนี้'s จดหนี้ | ชำระหนี้, then ยอดต่องวด.
   Widget _hero(AppLocalizations l, RuleDraft d) {
-    final own = _icon;
+    final own = working.icon;
     final mode = switch (d.type) {
       RecurringKind.debt => QuickCreateMode.debt,
       RecurringKind.saving => QuickCreateMode.saving,
@@ -803,7 +831,8 @@ class _RulePageState extends State<RulePage> {
             controller: _name,
             hint: l.commonName,
             maxLength: TextLimits.name,
-            onChanged: (_) => _touchOwn(),
+            onChanged: (v) =>
+                applyTextChange(_Own.name, working.copyWith(name: v)),
             validator: (v) => (v == null || v.trim().isEmpty)
                 ? l.recurringNameRequired
                 : null,
@@ -813,7 +842,10 @@ class _RulePageState extends State<RulePage> {
             editing: true,
             hint: l.commonDescription,
             maxLength: TextLimits.description,
-            onChanged: (_) => _touchOwn(),
+            onChanged: (v) => applyTextChange(
+              _Own.description,
+              working.copyWith(description: v),
+            ),
           ),
         ),
       ],
@@ -941,10 +973,13 @@ class _RulePageState extends State<RulePage> {
               onChanged: (v) {
                 final n = AmountInput.parse(v);
                 setState(() => _amountMissing = false);
-                _change(
-                  n == null || n <= 0
-                      ? d.copyWith(clearAmount: true, ask: d.canAsk)
-                      : d.copyWith(amount: n, ask: false),
+                applyTextChange(
+                  _Own.amount,
+                  working.copyWith(
+                    rule: n == null || n <= 0
+                        ? d.copyWith(clearAmount: true, ask: d.canAsk)
+                        : d.copyWith(amount: n, ask: false),
+                  ),
                 );
               },
               validator: (_) => _amountMissing ? l.ruleAmountRequired : null,
@@ -1081,11 +1116,13 @@ class _RulePageState extends State<RulePage> {
             value: _inTx,
             submits: false,
             onChanged: (v) {
-              setState(() {
-                _debtInTx = v;
-                _walletMissing = false;
-              });
-              if (!v) _change(d.copyWith(clearAccount: true));
+              setState(() => _walletMissing = false);
+              applyChange(
+                working.copyWith(
+                  debtInTx: () => v,
+                  rule: v ? null : d.copyWith(clearAccount: true),
+                ),
+              );
             },
           ),
         );
@@ -1273,4 +1310,48 @@ class _RulePageState extends State<RulePage> {
       ],
     );
   }
+}
+
+/// The typing bursts of this page (one undo step each).
+enum _Own { name, description, note, amount }
+
+/// The whole page as one value: the recurring's template ([rule]) and its
+/// own fields; undo steps and the dirty check run on it.
+class _PageDraft extends Equatable {
+  const _PageDraft({
+    required this.rule,
+    this.name = '',
+    this.description = '',
+    this.note = '',
+    this.icon,
+    this.debtInTx,
+  });
+
+  final RuleDraft rule;
+  final String name;
+  final String description;
+  final String note;
+  final PpForgeIconCode? icon;
+
+  /// หนี้'s "บันทึกในรายการ" as set by its switch (null = not touched).
+  final bool? debtInTx;
+
+  _PageDraft copyWith({
+    RuleDraft? rule,
+    String? name,
+    String? description,
+    String? note,
+    PpForgeIconCode? Function()? icon,
+    bool? Function()? debtInTx,
+  }) => _PageDraft(
+    rule: rule ?? this.rule,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    note: note ?? this.note,
+    icon: icon != null ? icon() : this.icon,
+    debtInTx: debtInTx != null ? debtInTx() : this.debtInTx,
+  );
+
+  @override
+  List<Object?> get props => [rule, name, description, note, icon, debtInTx];
 }

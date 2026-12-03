@@ -163,18 +163,29 @@ class _InstallmentEditState extends State<_InstallmentEdit> {
     final l = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toLanguageTag();
     const money = TextInputType.numberWithOptions(decimal: true);
-    return PickerSheet(
+    final i = widget.installment;
+    final dirty =
+        _due != i.dueDate ||
+        _amount.text != AmountInput.format(i.amount) ||
+        _principal.text != AmountInput.format(i.principal) ||
+        _interest.text != AmountInput.format(i.interest);
+    void touched(String _) => setState(() {});
+    return FormSheet(
       title: l.recurringInstallmentEdit,
-      subtitle: l.recurringInstallmentTitle(widget.installment.seq),
-      footer: PpForgeButton(
-        label: l.commonSave,
-        expand: true,
-        onPressed: _save,
-      ),
-      builder: (_, _) => Column(
+      primaryLabel: l.commonSave,
+      dirty: dirty,
+      onPrimary: _save,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            l.recurringInstallmentTitle(i.seq),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: PpForgeSpacing.md),
           PpForgeDetailRow(
             label: l.recurringInstallmentDueDate,
             trailing: Text(DateFormat.yMMMd(locale).format(_due)),
@@ -186,18 +197,21 @@ class _InstallmentEditState extends State<_InstallmentEdit> {
             controller: _amount,
             editing: true,
             keyboardType: money,
+            onChanged: touched,
           ),
           DetailTextField(
             label: l.recurringInstallmentPrincipal,
             controller: _principal,
             editing: true,
             keyboardType: money,
+            onChanged: touched,
           ),
           DetailTextField(
             label: l.recurringInstallmentInterest,
             controller: _interest,
             editing: true,
             keyboardType: money,
+            onChanged: touched,
           ),
         ],
       ),
