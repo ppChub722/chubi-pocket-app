@@ -1320,13 +1320,10 @@ class _AccountDetailViewState extends State<_AccountDetailView>
                   ),
             ),
           ];
+    // The page already pads the sides: the bar spans the hero's width, like
+    // the goal page's.
     return ActionBar(
-      padding: const EdgeInsets.fromLTRB(
-        PpForgeSpacing.lg,
-        PpForgeSpacing.md,
-        PpForgeSpacing.lg,
-        0,
-      ),
+      padding: const EdgeInsets.only(top: PpForgeSpacing.md),
       actions: items,
     );
   }
