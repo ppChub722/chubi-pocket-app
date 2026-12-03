@@ -59,7 +59,8 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 echo "▶ building APK (build $build, commit $commit)"
-"$FLUTTER" build apk --release --split-per-abi \
+# arm64 only: the one APK Firebase gets (owner 2026-12-03: one file, not three)
+"$FLUTTER" build apk --release --split-per-abi --target-platform android-arm64 \
   --build-number="$build" \
   --dart-define=API_BASE_URL="$API"
 
