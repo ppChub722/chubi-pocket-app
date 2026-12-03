@@ -881,11 +881,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.1.9"
-      resolved-ref: a2e6a22f9fa6d09ce8293504ea0dd299758e687a
+      ref: "v0.1.10"
+      resolved-ref: "7bc0f557f4270492613ca4dca133caa1d9298f5e"
       url: "https://ppChub722@github.com/ppChub722/ppforge-core.git"
     source: git
-    version: "0.1.9"
+    version: "0.1.10"
   provider:
     dependency: transitive
     description:

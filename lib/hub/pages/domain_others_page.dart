@@ -17,10 +17,10 @@ import 'package:ppforge_core/hub.dart';
 /// Gate pieces: BrandLogo, ConnectionSnackMessage. Feature pieces (sample models, no
 /// cubit): NotificationTile, ProjectTxIcon,
 /// ProjectMemberAvatar, projectStatusTone chips, AuthBrandHeader,
-/// AuthOrDivider, GoogleSignInButton, UpdateBannerStrip. Skipped (need
+/// AuthOrDivider, GoogleSignInButton, UpdateSnackMessage. Skipped (need
 /// cubits / repositories): ProjectTxTreeTile
 /// (ProjectView + repository), AuthPrefsBar (locale / theme cubits),
-/// UpdateBanner (AppVersionCubit; its strip is shown instead).
+/// UpdateSnack (AppVersionCubit; its message is shown instead).
 Widget buildOthersPage(BuildContext context) {
   final now = DateTime.now();
 
@@ -522,9 +522,9 @@ Widget buildOthersPage(BuildContext context) {
             ),
           HubUse(
             wide: true,
-            label: 'UpdateBannerStrip — a newer build is out',
-            page: 'App shell (update banner)',
-            child: UpdateBannerStrip(onUpdate: () {}, onDismiss: () {}),
+            label: 'UpdateSnackMessage — a newer build is out',
+            page: 'App shell (update snack)',
+            child: UpdateSnackMessage(onUpdate: () {}, onDismiss: () {}),
           ),
         ],
       ),

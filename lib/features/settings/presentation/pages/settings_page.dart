@@ -8,6 +8,8 @@ import '../../../../app/shell/app_top_bar.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
+import '../../../app_version/presentation/cubit/app_version_cubit.dart';
+import '../../../app_version/presentation/pages/update_required_page.dart';
 import '../../../auth/domain/user.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../connections/presentation/connection_view.dart';
@@ -109,6 +111,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     comingSoon: true,
                   ),
                   const _VersionRow(),
+                  const _UpdateRow(),
                 ],
               ),
             ],
@@ -171,6 +174,32 @@ class _SettingsPageState extends State<SettingsPage> {
       destructive: true,
     );
     if (ok && context.mounted) await context.read<AuthCubit>().logout();
+  }
+}
+
+/// Only while a newer build is out: the way to update after the snack's ✕.
+class _UpdateRow extends StatelessWidget {
+  const _UpdateRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppVersionCubit?>()?.state;
+    if (state?.status != AppVersionStatus.updateAvailable) {
+      return const SizedBox.shrink();
+    }
+    final l = AppLocalizations.of(context)!;
+    void update() => openAppDownload(context, state!.info.downloadUrl);
+    return PpForgeDetailRow(
+      leading: const PpForgeIcon(AppIcons.download),
+      label: l.appUpdateAvailable,
+      trailing: PpForgeButton(
+        label: l.appUpdateAvailableAction,
+        onPressed: update,
+        variant: PpForgeButtonVariant.text,
+        size: PpForgeButtonSize.control,
+      ),
+      onTap: update,
+    );
   }
 }
 

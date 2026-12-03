@@ -6,30 +6,9 @@ import '../cubit/app_version_cubit.dart';
 import '../pages/update_required_page.dart';
 import '../../../../ui/ui.dart';
 
-class UpdateBanner extends StatelessWidget {
-  const UpdateBanner({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.watch<AppVersionCubit?>();
-    final state = cubit?.state;
-    final show = state != null && state.showBanner;
-    return AnimatedSize(
-      duration: PpForgeDurations.fast,
-      curve: Curves.easeOut,
-      alignment: Alignment.bottomCenter,
-      child: show
-          ? UpdateBannerStrip(
-              onUpdate: () => openAppDownload(context, state.info.downloadUrl),
-              onDismiss: cubit!.dismissBanner,
-            )
-          : const SizedBox(width: double.infinity),
-    );
-  }
-}
-
-class UpdateBannerStrip extends StatelessWidget {
-  const UpdateBannerStrip({
+/// "A newer build is out · Update ✕"; the content of the update snack.
+class UpdateSnackMessage extends StatelessWidget {
+  const UpdateSnackMessage({
     required this.onUpdate,
     required this.onDismiss,
     super.key,
@@ -39,27 +18,78 @@ class UpdateBannerStrip extends StatelessWidget {
   final VoidCallback onDismiss;
 
   @override
-  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: PpForgeSpacing.md,
-          vertical: PpForgeSpacing.xs,
+    return PpForgeMessage(
+      message: l.appUpdateAvailable,
+      actions: [
+        PpForgeMessageAction(
+          label: l.appUpdateAvailableAction,
+          onPressed: onUpdate,
         ),
-        child: PpForgeMessage(
-          message: l.appUpdateAvailable,
-          actions: [
-            PpForgeMessageAction(
-              label: l.appUpdateAvailableAction,
-              onPressed: onUpdate,
-            ),
-          ],
-          onClose: onDismiss,
-        ),
-      ),
+      ],
+      onClose: onDismiss,
     );
+  }
+}
+
+/// Keeps the update snack on the SnackStack in line with the version check
+/// (it draws nothing itself): bottom with the other snacks, never a top
+/// banner (owner 2026-12-03). It stays until Update or ✕; ✕ keeps it away
+/// for a day, and settings still has the update row.
+class UpdateSnack extends StatefulWidget {
+  const UpdateSnack({super.key});
+
+  static const stackKey = 'update';
+
+  @override
+  State<UpdateSnack> createState() => _UpdateSnackState();
+}
+
+class _UpdateSnackState extends State<UpdateSnack> {
+  SnackStack? _stack;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final stack = SnackStack.of(ScaffoldMessenger.of(context));
+    if (_stack != stack) {
+      _stack?.clearSticky(UpdateSnack.stackKey);
+      _stack = stack;
+    }
+  }
+
+  void _sync(AppVersionCubit? cubit) {
+    final stack = _stack;
+    if (stack == null) return;
+    // After the frame: the stack's view must not rebuild during a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _stack != stack) return;
+      final state = cubit?.state;
+      if (cubit == null || state == null || !state.showBanner) {
+        stack.clearSticky(UpdateSnack.stackKey);
+        return;
+      }
+      stack.setSticky(
+        UpdateSnack.stackKey,
+        (context) => UpdateSnackMessage(
+          onUpdate: () => openAppDownload(context, state.info.downloadUrl),
+          onDismiss: cubit.dismissBanner,
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _stack?.clearSticky(UpdateSnack.stackKey, show: false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.watch<AppVersionCubit?>();
+    _sync(cubit);
+    return const SizedBox.shrink();
   }
 }

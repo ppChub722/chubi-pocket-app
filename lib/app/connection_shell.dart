@@ -37,15 +37,10 @@ class ConnectionShell extends StatelessWidget {
           reconnects: conn.reconnects,
           child: Stack(
             children: [
-              Column(
-                children: [
-                  if (devHub)
-                    const SizedBox(width: double.infinity)
-                  else
-                    const UpdateBanner(),
-                  Expanded(child: child),
-                ],
-              ),
+              child,
+              // Draws nothing: the update snack sits on the bottom SnackStack
+              // (none on the dev hub).
+              if (!devHub) const UpdateSnack(),
               // Draws nothing: keeps the connection snack on the bottom
               // SnackStack (it reads as online on cold start, on the dev hub
               // and on auth pages).
