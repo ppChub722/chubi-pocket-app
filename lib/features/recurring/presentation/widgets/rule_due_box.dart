@@ -10,16 +10,15 @@ import '../../domain/rule_group.dart';
 import '../due_boxes.dart';
 import '../occurrence_actions.dart' show openOccurrenceSheet;
 
-/// The due rounds of the rules that match [filter] (every page a rule
-/// touches pulls them by its columns, spec §3).
+/// The due rounds of the recurrings that match [filter] (every page a
+/// recurring touches pulls them by its columns, spec §3).
 Future<List<RecurringItem>> dueOfRules(
   RecurringRepository repo,
   RuleFilter filter,
 ) async {
-  final groups = await repo.rulesOf(filter);
+  final recurrings = await repo.recurringsOf(filter);
   final lists = await Future.wait([
-    for (final g in groups)
-      for (final r in g.rules) repo.dueItems(ruleId: r.id),
+    for (final r in recurrings) repo.dueItems(ruleId: r.id),
   ]);
   return [for (final l in lists) ...l]
     ..sort((a, b) => a.date.compareTo(b.date));

@@ -228,7 +228,7 @@ class RecurringItem extends Equatable {
         ? RecurringParent.fromJson(json['recurring'] as Map<String, dynamic>)
         : null;
     final ruleId =
-        json['recurring_rule_id'] as String? ??
+        json['recurring_id'] as String? ??
         json['rule_id'] as String? ??
         recurring?.id;
     if (ruleId != null && recurring != null) {

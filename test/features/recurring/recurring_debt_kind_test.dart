@@ -63,7 +63,7 @@ void main() {
   test('a filled debt occurrence carries its person and entry', () {
     final item = RecurringItem.tryParse({
       'id': 'i1',
-      'recurring_rule_id': 'r1',
+      'recurring_id': 'r1',
       'slot': '2026-11-01',
       'stored': true,
       'date': '2026-11-01',

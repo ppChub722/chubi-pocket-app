@@ -14,6 +14,7 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
 import '../../../recurring/data/recurring_repository.dart';
 import '../../../recurring/domain/rule_group.dart';
+import '../../../recurring/domain/recurring.dart';
 import '../../data/personal_debts_repository.dart';
 import '../../domain/debt_directory.dart';
 import '../../domain/debt_plans.dart';
@@ -87,7 +88,7 @@ class _PeopleViewState extends State<_PeopleView> {
 
   /// The rules that touch a debt, by `card:id` / `plan:id` / `key:debtKey`
   /// (mock DebtsMain: "rule จ่ายบิล ✓", "n rules ✓"); asked once each.
-  final _rules = <String, List<RuleGroup>>{};
+  final _rules = <String, List<Recurring>>{};
   final _rulesAsked = <String>{};
 
   /// Groups closed with their head's ⌃ (open by default).
@@ -102,7 +103,7 @@ class _PeopleViewState extends State<_PeopleView> {
     final repo = RecurringRepository.of(context);
     unawaited(() async {
       try {
-        final groups = await repo.rulesOf(filter);
+        final groups = await repo.recurringsOf(filter);
         if (mounted) setState(() => _rules[key] = groups);
       } on ApiException {
         // no chip; the debt itself still shows
@@ -276,53 +277,44 @@ class _PeopleViewState extends State<_PeopleView> {
     );
   }
 
-  /// A recurring whose rules touch this person: the first rule's repeat ·
-  /// each rule's amount (อัตโนมัติ / ใส่ยอด), "n rules ✓", the known total
-  /// ("+" when one asks).
+  /// A recurring that touches this person: its repeat · its amount
+  /// (อัตโนมัติ / ใส่ยอด); a tap opens it.
   Widget _ruleGroupRow(
     AppLocalizations l,
     PersonBalance p,
-    RuleGroup g,
+    Recurring r,
     String symbol,
   ) {
     String money(double v) => moneyString(context, v, symbol: symbol);
-    var sum = 0.0;
-    var asked = false;
-    final amounts = <String>[];
-    for (final r in g.rules) {
-      if (r.amountMode == 'ask') {
-        asked = true;
-        amounts.add(l.debtsRuleAsk);
-        continue;
-      }
-      final a = r.view.amount ?? 0;
-      sum += a;
-      amounts.add(r.autoAcceptOn ? '${money(a)} ${l.ruleRowAuto}' : money(a));
-    }
-    final first = g.rules.firstOrNull;
+    final amount = r.amount;
+    final asked = amount == null || amount <= 0;
     return PpForgeListRow(
-      key: ValueKey('debtRules-${p.key}-${g.recurringId}'),
+      key: ValueKey('debtRules-${p.key}-${r.id}'),
       indent: PpForgeSpacing.xl,
       leading: _mark(p),
-      title: g.name,
+      title: r.name,
       line2: ListRowLine(
         parts: [
           [
-            if (first != null) recurrenceLabel(l, first.view.rule),
-            amounts.join(' + '),
+            recurrenceLabel(l, r.rule),
+            if (asked)
+              l.debtsRuleAsk
+            else if (r.autoCreate)
+              '${money(amount)} ${l.ruleRowAuto}'
+            else
+              money(amount),
           ].where((s) => s.isNotEmpty).join(' · '),
         ],
       ),
-      line3: ListRowLine(
-        lead: ListRowChip(l.debtsRulesOk(g.rules.length), tone: Tone.success),
-      ),
-      trailing: ListRowTrailing.value(
-        PpForgeText(
-          asked ? '${money(sum)}+' : money(sum),
-          color: Theme.of(context).extension<PpForgeColors>()!.expense,
-        ),
-      ),
-      onTap: () => openPage(context, '/recurring/${g.recurringId}'),
+      trailing: asked
+          ? null
+          : ListRowTrailing.value(
+              PpForgeText(
+                money(amount),
+                color: Theme.of(context).extension<PpForgeColors>()!.expense,
+              ),
+            ),
+      onTap: () => openPage(context, '/recurring/${r.id}'),
     );
   }
 
@@ -335,7 +327,7 @@ class _PeopleViewState extends State<_PeopleView> {
       for (final x in _plans)
         if (!x.isCard && x.creditorKey == p.key) x,
     ];
-    final groups = _rules['key:${p.key}'] ?? const <RuleGroup>[];
+    final groups = _rules['key:${p.key}'] ?? const <Recurring>[];
     return SectionCard(
       key: ValueKey('debtGroup-${p.key}'),
       children: [

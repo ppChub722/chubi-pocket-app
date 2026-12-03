@@ -92,87 +92,77 @@ class RecurringRepository {
   Future<RecurringDetail> action(String id, RecurringAction action) =>
       _write((dio) => dio.post('/recurring/$id/${action.name}'));
 
-  /// Extends a line (its own end; [lineId] null = the item's first line,
-  /// which a one-line item shares the id of).
+  /// Extends a recurring with an end ("ต่ออีก").
   Future<RecurringDetail> extend(
     String id, {
     String? lineId,
     Map<String, dynamic>? end,
   }) => _write(
     (dio) => dio.post(
-      '/recurring/$id/rules/${lineId ?? id}/extend',
+      '/recurring/$id/extend',
       data: end == null ? null : <String, dynamic>{'end': end},
     ),
   );
 
-  // ---- lines (0.4.3) ----
-
-  /// 409 RECURRING_LAST_REMINDER for the item's only reminder.
-  Future<RecurringDetail> deleteLine(String id, String lineId) =>
-      _write((dio) => dio.delete('/recurring/$id/rules/$lineId'));
+  // ---- one recurring = one template (rules dropped 2026-12-01) ----
 
   Future<RecurringDetail> lineAction(
     String id,
     String lineId,
     RecurringAction action,
-  ) => _write((dio) => dio.post('/recurring/$id/rules/$lineId/${action.name}'));
+  ) => _write((dio) => dio.post('/recurring/$id/${action.name}'));
 
-  // ---- rules (spec §3) ----
-
-  /// A recurring with its rules in one call (the create page saves its draft
-  /// rules together).
+  /// A recurring and its template in one body (the template's fields sit
+  /// next to the recurring's own).
   Future<RecurringDetail> createWithRules({
     required Map<String, dynamic> recurring,
     required List<RuleDraft> rules,
   }) => _write(
     (dio) => dio.post(
       '/recurring',
-      data: {
-        ...recurring,
-        'rules': [for (final r in rules) r.toJson()],
-      },
+      data: {...recurring, if (rules.isNotEmpty) ...rules.first.toJson()},
     ),
   );
 
-  /// The recurring's own fields (its rules stay).
+  /// The recurring's own fields (its template stays).
   Future<RecurringDetail> updateOwn(
     String id,
     Map<String, dynamic> recurring,
   ) => _write((dio) => dio.put('/recurring/$id', data: recurring));
 
-  Future<RecurringDetail> addRule(String id, RuleDraft rule) =>
-      _write((dio) => dio.post('/recurring/$id/rules', data: rule.toJson()));
+  /// Its template (the recurring's own fields stay).
+  Future<RecurringDetail> updateRule(String id, RuleDraft rule) =>
+      _write((dio) => dio.put('/recurring/$id', data: rule.toJson()));
 
-  Future<RecurringDetail> updateRule(String id, RuleDraft rule) => _write(
-    (dio) => dio.put('/recurring/$id/rules/${rule.id}', data: rule.toJson()),
+  /// The edit page's บันทึก: the recurring's own fields and its template in
+  /// one PUT.
+  Future<RecurringDetail> save(
+    String id,
+    Map<String, dynamic> recurring,
+    RuleDraft rule,
+  ) => _write(
+    (dio) => dio.put('/recurring/$id', data: {...recurring, ...rule.toJson()}),
   );
 
-  /// A rule made from a wallet / goal / debt page: into [recurringId], or a
-  /// new recurring ([newRecurring]: name, icon, tracking type).
+  /// A recurring made from a wallet / goal / debt page ([newRecurring]: name,
+  /// icon, tracking type) with that page's field prefilled in [rule].
   Future<RecurringDetail> createRule({
     required RuleDraft rule,
     String? recurringId,
     Map<String, dynamic>? newRecurring,
   }) => _write(
-    (dio) => dio.post(
-      '/recurring-rules',
-      data: {
-        'recurring_id': ?recurringId,
-        'new_recurring': ?newRecurring,
-        'rule': rule.toJson(),
-      },
-    ),
+    (dio) => dio.post('/recurring', data: {...?newRecurring, ...rule.toJson()}),
   );
 
-  /// The rules that touch a page, grouped by recurring.
-  Future<List<RuleGroup>> rulesOf(RuleFilter filter) => _call((dio) async {
+  /// The recurrings a page shows (their columns touch it).
+  Future<List<Recurring>> recurringsOf(RuleFilter filter) => _call((dio) async {
     final res = await dio.get<Map<String, dynamic>>(
-      '/recurring-rules',
-      queryParameters: filter.toQuery(),
+      '/recurring',
+      queryParameters: {...filter.toQuery(), 'per_page': '100'},
     );
     return [
-      for (final g in (res.data?['data'] as List?) ?? const [])
-        if (g is Map<String, dynamic>) RuleGroup.fromJson(g),
+      for (final r in (res.data?['data'] as List?) ?? const [])
+        if (r is Map<String, dynamic>) Recurring.fromJson(r),
     ];
   });
 
@@ -293,7 +283,7 @@ class RecurringRepository {
   /// What ต้องจัดการ lists: the due occurrences, plus this month's coming
   /// ones that still need an amount (`needs_amount`). [ruleId] = one rule's.
   Future<List<RecurringItem>> dueItems({String? ruleId}) =>
-      _allItems({'status': 'due', 'recurring_rule_id': ?ruleId});
+      _allItems({'status': 'due', 'recurring_id': ?ruleId});
 
   /// One rule's occurrences around [txDate] for the link picker, and the one
   /// the BE would pick ("งวดใกล้เคียง").
@@ -321,13 +311,13 @@ class RecurringRepository {
           ?RecurringItem.tryParse(e),
       ],
       suggestedSlot: body['suggested_slot'] as String?,
-      suggestedLine: body['suggested_recurring_rule_id'] as String?,
+      suggestedLine: body['suggested_recurring_id'] as String?,
     );
   });
 
   /// A round's address (0.4.3): its item, its line ([ruleId]) and its slot.
   String _occ(String ruleId, String slot) =>
-      '/recurring/${RecurringLineIndex.itemOf(ruleId)}/rules/$ruleId'
+      '/recurring/$ruleId'
       '/occurrences/$slot';
 
   /// One occurrence by its address, stored or computed. The BE has no GET of
@@ -347,7 +337,7 @@ class RecurringRepository {
       final items = await _allItems({
         'month': _month(m),
         'status': 'all',
-        'recurring_rule_id': ruleId,
+        'recurring_id': ruleId,
       });
       for (final i in items) {
         if (i.slot == slot) return i;
@@ -442,7 +432,7 @@ class RecurringRepository {
     'action': action.wire,
     'items': [
       for (final i in items)
-        {'recurring_rule_id': i.ruleId, 'slot': i.slot, 'amount': ?i.amount},
+        {'recurring_id': i.ruleId, 'slot': i.slot, 'amount': ?i.amount},
     ],
   });
 

@@ -123,7 +123,7 @@ Map<String, dynamic> itemPageJson() => {
   'stats': {'paid_count': 12, 'paid_total': 216762},
   'due_count': 0,
   'next': {
-    'recurring_rule_id': 'it1',
+    'recurring_id': 'it1',
     'date': '2026-11-25',
     'amount': 15000,
     'days_until': 8,

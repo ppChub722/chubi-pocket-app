@@ -27,9 +27,7 @@ import '../due_boxes.dart';
 import '../item_write_apply.dart';
 import '../occurrence_actions.dart';
 import '../recurring_rows.dart';
-import '../widgets/rule_row.dart';
 import 'recurring_form_page.dart' show trackingTypeLabel;
-import 'rule_page.dart' show RulePageArgs;
 
 enum _Tab { past, upcoming }
 
@@ -387,7 +385,6 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
         ?_focusCard(l, r),
         if (d.page?.plan case final plan?)
           RecurringPlanSection(plan: plan, onTable: _openPlanTable),
-        if (d.page case final page?) ..._rulesSection(l, page),
       ],
       tabs: [
         PpForgeTab(
@@ -410,68 +407,6 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
       },
     );
   }
-
-  /// Rules | n (+ เพิ่ม rule, top right) and one row per rule (mock
-  /// DetailNew): a tap opens the rule page, ⋯ = พัก / ทำต่อ / ลบ.
-  List<Widget> _rulesSection(AppLocalizations l, RecurringPage page) => [
-    PpForgeListHeader(
-      key: const ValueKey('detailRulesHeader'),
-      title: l.recurringRulesTitle,
-      count: page.lines.length,
-      actions: [
-        if (page.actions.addLine)
-          ListHeaderAction.button(
-            AppIcons.add,
-            tooltip: l.recurringAddRule,
-            onTap: () => unawaited(_openRule(null)),
-          ),
-      ],
-    ),
-    SectionCard(
-      key: const ValueKey('detailRules'),
-      first: true,
-      children: [
-        for (final line in page.lines)
-          RuleRow.of(
-            line,
-            key: ValueKey('detailRule:${line.id}'),
-            onTap: () => unawaited(_openRule(line)),
-            onMenu: (m) => unawaited(_ruleMenu(line, m)),
-          ),
-      ],
-    ),
-  ];
-
-  /// The rule page (a saved rule, or [line] null = a new one); back with the
-  /// recurring page it answered.
-  Future<void> _openRule(RecurringLine? line) async {
-    final r = await context.push<Object?>(
-      '/recurring/${widget.id}/rules/${line?.id ?? 'new'}',
-      extra: RulePageArgs(seq: line?.seq, recurringName: _detail?.page?.name),
-    );
-    if (!mounted) return;
-    if (r is RecurringDetail) {
-      _take(r);
-    } else {
-      unawaited(_load());
-    }
-  }
-
-  Future<void> _ruleMenu(RecurringLine line, RuleRowMenu m) => _detailCall(
-    () => switch (m) {
-      RuleRowMenu.pause => _repo.lineAction(
-        widget.id,
-        line.id,
-        RecurringAction.pause,
-      ),
-      RuleRowMenu.resume => _repo.lineAction(
-        widget.id,
-        line.id,
-        RecurringAction.resume,
-      ),
-      RuleRowMenu.delete => _repo.deleteLine(widget.id, line.id),
-    },
-  );
 
   /// ✎: the recurring's own fields (icon, name, description, tracking
   /// type, note; พัก / เก็บถาวร / ลบ) on the edit page.
@@ -713,7 +648,7 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
               HeroInfoBox(
                 key: const ValueKey('heroRound'),
                 icon: AppIcons.recurring,
-                title: l.recurringRulesCount(d.page?.lines.length ?? 1),
+                title: recurrenceLabel(l, rule),
                 subtitle: l.fpRecurringSince(
                   DateFormat.yMMM(_locale).format(_firstStart(d) ?? rule.start),
                 ),
@@ -1200,15 +1135,17 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
     );
   }
 
-  /// ล่วงหน้า in two sections: ถัดไป (the next one) and ปรับแต่งล่วงหน้า (the
-  /// way in, then the ones already changed ahead).
+  /// ล่วงหน้า in one card of 5 rows: the next 3, then, only while more come,
+  /// a "…" row (no tap) and ปรับแต่งล่วงหน้า (the year grid sheet).
   Widget _upcomingTab(AppLocalizations l, Recurring r) {
     final items = _upcoming.items;
     final next = _nextItem;
-    final changed = [
-      for (final i in items)
-        if (!identical(i, next) && _changedAhead(i)) i,
-    ];
+    final start = next == null ? 0 : items.indexOf(next);
+    final shown = items.skip(start).take(3).toList();
+    final more =
+        items.length > start + shown.length ||
+        _upcoming.hasMore ||
+        _upcoming.nextFrom != null;
     return ListPageBody(
       loading: false,
       error: null,
@@ -1222,38 +1159,37 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
         message: l.recurringUpcomingEmptyMessage,
       ),
       children: [
-        if (next != null)
-          SectionCard(
-            key: const ValueKey('upcomingNext'),
-            first: true,
-            title: l.recurringAheadNext,
-            children: [
+        SectionCard(
+          key: const ValueKey('upcomingNext'),
+          first: true,
+          title: l.recurringAheadNext,
+          children: [
+            for (final i in shown)
               _occurrenceRow(
                 l,
                 r,
-                next,
-                next: true,
-                onTap: () => _openOccurrence(next),
+                i,
+                next: identical(i, next),
+                onTap: () => _openOccurrence(i),
+              ),
+            if (more) ...[
+              // more rounds come: a plain kit row, no tap
+              PpForgeListRow(
+                key: const ValueKey('upcomingMore'),
+                leading: const PpForgeAvatar.icon(AppIcons.more),
+                title: '…',
+                dimmed: true,
+              ),
+              PpForgeListRow(
+                key: const ValueKey('upcomingCustomize'),
+                leading: const PpForgeAvatar.icon(AppIcons.edit),
+                title: l.recurringAheadCustomize,
+                titleStrong: true,
+                line2: ListRowLine(parts: [l.recurringAheadCustomizeHint]),
+                trailing: ListRowTrailing.value(_chevron()),
+                onTap: () => _openAheadSheet(l),
               ),
             ],
-          ),
-        // ปรับแต่งล่วงหน้า: the way in, then the ones already changed ahead.
-        SectionCard(
-          key: const ValueKey('upcomingCustomizeSection'),
-          first: next == null,
-          title: l.recurringAheadCustomize,
-          children: [
-            PpForgeListRow(
-              key: const ValueKey('upcomingCustomize'),
-              leading: const PpForgeAvatar.icon(AppIcons.edit),
-              title: l.recurringAheadCustomize,
-              titleStrong: true,
-              line2: ListRowLine(parts: [l.recurringAheadCustomizeHint]),
-              trailing: ListRowTrailing.value(_chevron()),
-              onTap: () => _openAheadSheet(l),
-            ),
-            for (final i in changed)
-              _occurrenceRow(l, r, i, onTap: () => _openOccurrence(i)),
           ],
         ),
       ],
@@ -1264,14 +1200,6 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
     AppIcons.chevronRight,
     color: Theme.of(context).colorScheme.onSurfaceVariant,
   );
-
-  /// Moved, its amount changed, or skipped ahead.
-  bool _changedAhead(RecurringItem i) {
-    final slot = parseYmd(i.slot);
-    return i.state == OccurrenceState.archived ||
-        i.edited ||
-        (slot != null && slot != i.date);
-  }
 
   /// ปรับแต่งล่วงหน้า: every occurrence to come as a month grid, a year at a
   /// time; a tap opens its own sheet (แก้ยอด / เลื่อนวัน / ข้าม).

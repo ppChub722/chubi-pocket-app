@@ -478,25 +478,12 @@ List<RouteBase> _tabRoutes(ShellTab tab) => switch (tab) {
       name: 'recurring-new',
       // form pages with their own ยกเลิก / บันทึก bar: the nav hides
       builder: (context, state) => ShellChromeHider(
-        child: RecurringFormPage(
+        child: RulePage(
           preset: RecurringFormPreset.fromQuery(state.uri.queryParameters),
         ),
       ),
     ),
-    // the create page's draft rules: edited here, handed back unsaved
-    GoRoute(
-      path: '/recurring/new/rules/:ruleId',
-      name: 'recurring-new-rule',
-      builder: (context, state) => ShellChromeHider(
-        child: RulePage(
-          recurringId: 'new',
-          args: state.extra is RulePageArgs
-              ? state.extra! as RulePageArgs
-              : const RulePageArgs(),
-        ),
-      ),
-    ),
-    // a rule made from a wallet / goal / debt page
+    // a recurring made from a wallet / goal / debt page (its field prefilled)
     GoRoute(
       path: '/recurring-rules/new',
       name: 'recurring-rule-from-page',
@@ -518,24 +505,8 @@ List<RouteBase> _tabRoutes(ShellTab tab) => switch (tab) {
       path: '/recurring/:id/settings',
       name: 'recurring-settings',
       builder: (context, state) => ShellChromeHider(
-        child: RecurringFormPage(id: state.pathParameters['id']!),
+        child: RulePage(recurringId: state.pathParameters['id']!),
       ),
-    ),
-    GoRoute(
-      path: '/recurring/:id/rules/:ruleId',
-      name: 'recurring-rule',
-      builder: (context, state) {
-        final rule = state.pathParameters['ruleId']!;
-        return ShellChromeHider(
-          child: RulePage(
-            recurringId: state.pathParameters['id']!,
-            ruleId: rule == 'new' ? null : rule,
-            args: state.extra is RulePageArgs
-                ? state.extra! as RulePageArgs
-                : const RulePageArgs(),
-          ),
-        );
-      },
     ),
   ],
   ShellTab.savingGoals => [

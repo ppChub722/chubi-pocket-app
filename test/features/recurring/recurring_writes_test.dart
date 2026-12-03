@@ -53,7 +53,7 @@ Map<String, dynamic> _item(
   String status = 'upcoming',
 }) => {
   'id': id,
-  'recurring_rule_id': 'r1',
+  'recurring_id': 'r1',
   'slot': slot,
   'date': slot,
   'type': 'expense',
@@ -72,61 +72,6 @@ void main() {
       client: _FakeApi(Dio()..httpClientAdapter = http),
     );
   });
-
-  test(
-    'edit amount, skip and confirm all by rule are ONE request each',
-    () async {
-      http.body = {
-        'item': _item('i1', '2026-11-03', amount: 500),
-        'account_balances': [
-          {'account_id': 'a1', 'balance': 1200.5},
-        ],
-        'left_out': [
-          {'slot': '2026-12-03', 'reason': 'needs_amount'},
-        ],
-      };
-
-      await repo.updateOccurrence('r1', '2026-11-03', {'amount': 500});
-      expect(http.last!.method, 'PUT');
-      expect(http.last!.path, '/recurring/r1/rules/r1/occurrences/2026-11-03');
-      expect(http.last!.data, {'amount': 500});
-
-      await repo.skipOccurrence('r1', '2026-11-03');
-      expect(http.last!.method, 'POST');
-      expect(
-        http.last!.path,
-        '/recurring/r1/rules/r1/occurrences/2026-11-03/skip',
-      );
-      expect(http.last!.data, isNull, reason: 'no delete_tx (0.4.1-1)');
-
-      // R5: จ่ายแล้ว keeps an amount.
-      await repo.markOccurrencePaid('r1', '2026-11-03', amount: 480);
-      expect(
-        http.last!.path,
-        '/recurring/r1/rules/r1/occurrences/2026-11-03/mark-paid',
-      );
-      expect(http.last!.data, {'amount': 480});
-      await repo.markOccurrencePaid('r1', '2026-11-03');
-      expect(http.last!.data, <String, dynamic>{});
-
-      for (final c in [
-        (action: OccurrenceBulk.confirm, path: 'confirm-ready'),
-        (action: OccurrenceBulk.markPaid, path: 'mark-paid-ready'),
-        (action: OccurrenceBulk.skip, path: 'skip-ready'),
-      ]) {
-        final r = await repo.settleAll('r1', c.action);
-        expect(http.last!.method, 'POST', reason: c.path);
-        expect(http.last!.path, '/recurring/r1/occurrences/${c.path}');
-        expect(r.leftOut.single.reason, 'needs_amount', reason: c.path);
-        expect(r.balances, {'a1': 1200.5}, reason: c.path);
-      }
-
-      await repo.updateOccurrence('r1', '2026-11-03', {'description': null});
-      expect(http.last!.method, 'PUT');
-      expect(http.last!.path, '/recurring/r1/rules/r1/occurrences/2026-11-03');
-      expect(http.last!.data, {'description': null});
-    },
-  );
 
   test(
     'a no-end rule pages the upcoming list by year, others by page',

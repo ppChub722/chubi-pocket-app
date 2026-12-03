@@ -218,7 +218,7 @@ class CurrentOccurrence extends Equatable {
     required String recurringId,
   }) {
     final slot = json['slot'] as String?;
-    final line = json['recurring_rule_id'] as String? ?? recurringId;
+    final line = json['recurring_id'] as String? ?? recurringId;
     RecurringLineIndex.remember(line: line, item: recurringId);
     return CurrentOccurrence(
       itemId: json['item_id'] as String? ?? 'slot:$line:$slot',

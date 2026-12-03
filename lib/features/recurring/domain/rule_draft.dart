@@ -227,7 +227,7 @@ class RuleDraft extends Equatable {
         'debt_direction': direction.wire,
         'debt_kind': debtRecord ? 'debt' : 'repayment',
       },
-      'repays_rule_id': ?repaysRuleId,
+      'repays_id': ?repaysRuleId,
       if (!amountFollows) 'amount_mode': asked ? 'ask' : 'fixed',
       if (!amountFollows && (amount ?? 0) > 0) 'amount': amount,
       'source': paidBy != null

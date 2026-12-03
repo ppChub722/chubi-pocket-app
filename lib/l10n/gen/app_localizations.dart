@@ -7012,7 +7012,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleTitle.
   ///
   /// In en, this message translates to:
-  /// **'Rule {n}'**
+  /// **'Amount & repeat'**
   String ruleTitle(int n);
 
   /// No description provided for @ruleRowAsk.
@@ -7033,28 +7033,22 @@ abstract class AppLocalizations {
   /// **'Confirm yourself'**
   String get ruleRowManual;
 
-  /// No description provided for @ruleOfTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'rule {n} of {total}'**
-  String ruleOfTotal(int n, int total);
-
   /// No description provided for @recurringRulesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Rules'**
+  /// **'Amount & repeat'**
   String get recurringRulesTitle;
 
   /// No description provided for @recurringAddRule.
   ///
   /// In en, this message translates to:
-  /// **'Add rule'**
+  /// **'Set amount & repeat'**
   String get recurringAddRule;
 
   /// No description provided for @recurringRulesRequired.
   ///
   /// In en, this message translates to:
-  /// **'Add at least one rule'**
+  /// **'Set the amount & repeat before saving'**
   String get recurringRulesRequired;
 
   /// No description provided for @recurringFormNewCrumb.
@@ -7066,19 +7060,19 @@ abstract class AppLocalizations {
   /// No description provided for @recurringFormTotalLabel.
   ///
   /// In en, this message translates to:
-  /// **'All rules'**
+  /// **'Total'**
   String get recurringFormTotalLabel;
 
   /// No description provided for @recurringFormTotalHint.
   ///
   /// In en, this message translates to:
-  /// **'Read only, from the rules'**
+  /// **'Read only, from the amount & repeat'**
   String get recurringFormTotalHint;
 
   /// No description provided for @recurringTrackingHelper.
   ///
   /// In en, this message translates to:
-  /// **'For tracking / filtering; no effect on rules'**
+  /// **'For tracking / filtering; no effect on the amount & repeat'**
   String get recurringTrackingHelper;
 
   /// No description provided for @trackingBill.
@@ -7135,12 +7129,6 @@ abstract class AppLocalizations {
   /// **'All'**
   String get trackingAll;
 
-  /// No description provided for @recurringRulesCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 rule} other{{count} rules}}'**
-  String recurringRulesCount(int count);
-
   /// No description provided for @recurringHeroExpense.
   ///
   /// In en, this message translates to:
@@ -7195,28 +7183,16 @@ abstract class AppLocalizations {
   /// **'Rounds'**
   String get recurringRangeList;
 
-  /// No description provided for @recurringSectionSelf.
-  ///
-  /// In en, this message translates to:
-  /// **'Self-made'**
-  String get recurringSectionSelf;
-
-  /// No description provided for @recurringSectionRelated.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked to other pages'**
-  String get recurringSectionRelated;
-
   /// No description provided for @rulesBoxTitle.
   ///
   /// In en, this message translates to:
-  /// **'Automatic'**
+  /// **'Recurring'**
   String get rulesBoxTitle;
 
   /// No description provided for @rulesBoxAdd.
   ///
   /// In en, this message translates to:
-  /// **'Set up'**
+  /// **'Add recurring'**
   String get rulesBoxAdd;
 
   /// No description provided for @rulesBoxEmpty.
@@ -7240,19 +7216,19 @@ abstract class AppLocalizations {
   /// No description provided for @rulesBoxCardPlanNote.
   ///
   /// In en, this message translates to:
-  /// **'Paid through the bill · no rule'**
+  /// **'Paid through the bill · no recurring'**
   String get rulesBoxCardPlanNote;
 
   /// No description provided for @rulesBoxPlanAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add a payment rule'**
+  /// **'Add a recurring payment'**
   String get rulesBoxPlanAdd;
 
   /// No description provided for @rulesBoxPlanEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No rule yet · tap \"pay this round\" when it is due'**
+  /// **'No recurring yet · tap \"pay this round\" when it is due'**
   String get rulesBoxPlanEmpty;
 
   /// No description provided for @rulesNewNameSaving.
@@ -7372,7 +7348,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleNewTitle.
   ///
   /// In en, this message translates to:
-  /// **'New rule'**
+  /// **'Set amount & repeat'**
   String get ruleNewTitle;
 
   /// No description provided for @ruleStatusActive.
@@ -7390,26 +7366,8 @@ abstract class AppLocalizations {
   /// No description provided for @rulePausedBanner.
   ///
   /// In en, this message translates to:
-  /// **'This rule is paused · no new rounds · recorded rounds stay'**
+  /// **'This item is paused · no new rounds · recorded rounds stay'**
   String get rulePausedBanner;
-
-  /// No description provided for @ruleInRecurring.
-  ///
-  /// In en, this message translates to:
-  /// **'In recurring'**
-  String get ruleInRecurring;
-
-  /// No description provided for @ruleInRecurringHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A rule always sits under a recurring'**
-  String get ruleInRecurringHint;
-
-  /// No description provided for @ruleInRecurringNew.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} · new'**
-  String ruleInRecurringNew(String name);
 
   /// No description provided for @ruleAmountPerRound.
   ///
@@ -7417,17 +7375,23 @@ abstract class AppLocalizations {
   /// **'Per round'**
   String get ruleAmountPerRound;
 
-  /// No description provided for @ruleAmountFixed.
-  ///
-  /// In en, this message translates to:
-  /// **'Fixed'**
-  String get ruleAmountFixed;
-
   /// No description provided for @ruleAmountAsk.
   ///
   /// In en, this message translates to:
-  /// **'Each round'**
+  /// **'Ask when due'**
   String get ruleAmountAsk;
+
+  /// No description provided for @recurringFieldEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get recurringFieldEnd;
+
+  /// No description provided for @recurringDeleteConsequence.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted for good · what it recorded stays'**
+  String get recurringDeleteConsequence;
 
   /// No description provided for @ruleAmountSchedule.
   ///
@@ -7438,7 +7402,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleAmountFollow.
   ///
   /// In en, this message translates to:
-  /// **'Follows rule {n}\'s latest round'**
+  /// **'Follows the paid-for item\'s latest round'**
   String ruleAmountFollow(int n);
 
   /// No description provided for @ruleAmountFixedOnly.
@@ -7510,7 +7474,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleDelete.
   ///
   /// In en, this message translates to:
-  /// **'Delete rule'**
+  /// **'Delete amount & repeat'**
   String get ruleDelete;
 
   /// No description provided for @rulePayer.
@@ -7540,7 +7504,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleDeleteConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete this rule? Recorded rounds stay'**
+  /// **'Delete this amount & repeat?'**
   String get ruleDeleteConfirm;
 
   /// No description provided for @ruleTypeExpense.
@@ -11446,20 +11410,14 @@ abstract class AppLocalizations {
   /// No description provided for @debtsRuleBillOk.
   ///
   /// In en, this message translates to:
-  /// **'bill rule ✓'**
+  /// **'bill recurring ✓'**
   String get debtsRuleBillOk;
 
   /// No description provided for @debtsRulePlanOk.
   ///
   /// In en, this message translates to:
-  /// **'round rule ✓'**
+  /// **'round recurring ✓'**
   String get debtsRulePlanOk;
-
-  /// No description provided for @debtsRulesOk.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{rule ✓} other{{count} rules ✓}}'**
-  String debtsRulesOk(int count);
 
   /// No description provided for @debtsRuleAsk.
   ///
@@ -12832,7 +12790,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifSetRecurringDueHint.
   ///
   /// In en, this message translates to:
-  /// **'A rule\'s default (a rule with its own switch keeps it)'**
+  /// **'A recurring item\'s default (one with its own switch keeps it)'**
   String get notifSetRecurringDueHint;
 
   /// No description provided for @notifSetRecurringDue.
@@ -13384,7 +13342,7 @@ abstract class AppLocalizations {
   /// No description provided for @recurringDeleteKeepsWritten.
   ///
   /// In en, this message translates to:
-  /// **'Delete this recurring item and every line | What it already recorded stays; its debts become general debts of the counterparty, the balance doesn\'t change'**
+  /// **'Delete this recurring item | What it already recorded stays; its debts become general debts of the counterparty, the balance doesn\'t change'**
   String get recurringDeleteKeepsWritten;
 
   /// No description provided for @institutionPickTitle.
@@ -13726,7 +13684,7 @@ abstract class AppLocalizations {
   /// No description provided for @recurringLinesCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} lines'**
+  /// **'{n} items'**
   String recurringLinesCount(int n);
 
   /// No description provided for @debtsSectionInstitutions.

@@ -714,9 +714,9 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
     onOpen: (i) => unawaited(_openItem(i)),
   );
 
-  /// รายการประจำทั้งหมด: 🔍 and +, the tracking chips, then two sections:
-  /// เกี่ยวกับหน้าอื่น (a rule touches a goal / person / institution / plan
-  /// or pays a card; chips say what) and ตั้งเอง. Paused ones dimmed, last.
+  /// รายการประจำทั้งหมด: 🔍 and +, the tracking chips, then every recurring
+  /// (one recurring = one template since 2026-12-01) in three sections:
+  /// ใช้งาน · ครบแล้ว · พักไว้.
   List<Widget> _allRules(AppLocalizations l, RecurringDirectoryState dir) {
     final needle = _query.trim().toLowerCase();
     final rules = [
@@ -779,21 +779,33 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
           for (final r in rules)
             if (_tracking == null || r.trackingType == _tracking) r,
         ]..sort((a, b) {
-          final pa = a.status == RecurringStatus.paused ? 1 : 0;
-          final pb = b.status == RecurringStatus.paused ? 1 : 0;
-          if (pa != pb) return pa - pb;
           final x = a.nextDate, y = b.nextDate;
           if (x == null) return y == null ? 0 : 1;
           if (y == null) return -1;
           return x.compareTo(y);
         });
-    final self = [
+    // ครบแล้ว: an end, every round handled, nothing left to come.
+    bool done(Recurring r) =>
+        r.nextDate == null &&
+        r.progressTotal != null &&
+        r.progressDone >= r.progressTotal!;
+    final paused = [
       for (final r in shown)
-        if (!r.related) r,
+        if (r.status == RecurringStatus.paused) r,
     ];
-    final related = [
+    final ended = [
       for (final r in shown)
-        if (r.related) r,
+        if (r.status != RecurringStatus.paused && done(r)) r,
+    ];
+    final active = [
+      for (final r in shown)
+        if (r.status != RecurringStatus.paused && !done(r)) r,
+    ];
+    List<Widget> section(String key, String title, List<Recurring> list) => [
+      if (list.isNotEmpty) ...[
+        PpForgeListHeader(key: ValueKey(key), title: title, count: list.length),
+        SectionCard(children: [for (final r in list) _recurringRow(l, r)]),
+      ],
     ];
     return [
       ...head,
@@ -816,22 +828,9 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
               ),
         ],
       ),
-      if (self.isNotEmpty) ...[
-        PpForgeListHeader(
-          key: const ValueKey('recurringSelf'),
-          title: l.recurringSectionSelf,
-          count: self.length,
-        ),
-        SectionCard(children: [for (final r in self) _recurringRow(l, r)]),
-      ],
-      if (related.isNotEmpty) ...[
-        PpForgeListHeader(
-          key: const ValueKey('recurringRelated'),
-          title: l.recurringSectionRelated,
-          count: related.length,
-        ),
-        SectionCard(children: [for (final r in related) _recurringRow(l, r)]),
-      ],
+      ...section('recurringActive', l.recurringStatusActive, active),
+      ...section('recurringDone', l.recurringStatusDone, ended),
+      ...section('recurringPaused', l.recurringStatusPaused, paused),
     ];
   }
 

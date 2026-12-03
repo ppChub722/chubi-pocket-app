@@ -112,7 +112,7 @@ class RecurringLine extends Equatable {
       paidBy: paidBy is Map<String, dynamic>
           ? EmbeddedPerson.fromJson(paidBy)
           : null,
-      repaysReminderId: json['repays_rule_id'] as String?,
+      repaysReminderId: json['repays_id'] as String?,
       seq: (json['seq'] as num?)?.toInt() ?? 1,
       notifyOn: json['notify_on'] != false,
       autoAcceptOn: json['auto_accept_on'] == true,
@@ -182,7 +182,7 @@ class RecurringLine extends Equatable {
             : {'person_name': cp.name},
         'debt_direction': json['debt_direction'],
       },
-      'repays_rule_id': ?repaysReminderId,
+      'repays_id': ?repaysReminderId,
       if (amountMode == 'fixed' || amountMode == 'ask')
         'amount_mode': amountMode,
       'amount': json['amount'],
@@ -588,7 +588,9 @@ class RecurringPage extends Equatable {
 
   factory RecurringPage.fromJson(Map<String, dynamic> json) {
     final next = json['next'];
-    final rules = (json['rules'] as List?) ?? const [];
+    // rules dropped 2026-12-01: the recurring IS its template (its fields sit
+    // at the top), read as its one rule
+    final rules = (json['rules'] as List?) ?? [json];
     final first = rules.whereType<Map<String, dynamic>>().firstOrNull;
     return RecurringPage(
       id: json['id'] as String,
@@ -611,7 +613,7 @@ class RecurringPage extends Equatable {
           ? RecurringStats.fromJson(json['stats'] as Map<String, dynamic>)
           : null,
       dueCount: (json['due_count'] as num?)?.toInt() ?? 0,
-      nextLineId: next is Map ? next['recurring_rule_id'] as String? : null,
+      nextLineId: next is Map ? next['recurring_id'] as String? : null,
       nextDate: next is Map ? parseYmd(next['date'] as String?) : null,
       nextAmount: next is Map ? (next['amount'] as num?)?.toDouble() : null,
       monthTotal: (json['month_total'] as num?)?.toDouble() ?? 0,

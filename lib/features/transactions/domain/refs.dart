@@ -171,7 +171,7 @@ class RecurringItemLink extends Equatable {
     final r = json['recurring'];
     final rec = r is Map ? r.cast<String, dynamic>() : null;
     final itemId = rec?['id'] as String? ?? json['rule_id'] as String?;
-    final ruleId = rec?['recurring_rule_id'] as String? ?? itemId;
+    final ruleId = rec?['recurring_id'] as String? ?? itemId;
     if (ruleId != null && itemId != null) {
       RecurringLineIndex.remember(line: ruleId, item: itemId);
     }

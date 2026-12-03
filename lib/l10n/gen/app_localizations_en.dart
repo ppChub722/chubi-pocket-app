@@ -4150,7 +4150,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ruleTitle(int n) {
-    return 'Rule $n';
+    return 'Amount & repeat';
   }
 
   @override
@@ -4163,31 +4163,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ruleRowManual => 'Confirm yourself';
 
   @override
-  String ruleOfTotal(int n, int total) {
-    return 'rule $n of $total';
-  }
+  String get recurringRulesTitle => 'Amount & repeat';
 
   @override
-  String get recurringRulesTitle => 'Rules';
+  String get recurringAddRule => 'Set amount & repeat';
 
   @override
-  String get recurringAddRule => 'Add rule';
-
-  @override
-  String get recurringRulesRequired => 'Add at least one rule';
+  String get recurringRulesRequired => 'Set the amount & repeat before saving';
 
   @override
   String get recurringFormNewCrumb => 'New';
 
   @override
-  String get recurringFormTotalLabel => 'All rules';
+  String get recurringFormTotalLabel => 'Total';
 
   @override
-  String get recurringFormTotalHint => 'Read only, from the rules';
+  String get recurringFormTotalHint => 'Read only, from the amount & repeat';
 
   @override
   String get recurringTrackingHelper =>
-      'For tracking / filtering; no effect on rules';
+      'For tracking / filtering; no effect on the amount & repeat';
 
   @override
   String get trackingBill => 'Bill';
@@ -4215,17 +4210,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackingAll => 'All';
-
-  @override
-  String recurringRulesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count rules',
-      one: '1 rule',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get recurringHeroExpense =>
@@ -4261,16 +4245,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringRangeList => 'Rounds';
 
   @override
-  String get recurringSectionSelf => 'Self-made';
+  String get rulesBoxTitle => 'Recurring';
 
   @override
-  String get recurringSectionRelated => 'Linked to other pages';
-
-  @override
-  String get rulesBoxTitle => 'Automatic';
-
-  @override
-  String get rulesBoxAdd => 'Set up';
+  String get rulesBoxAdd => 'Add recurring';
 
   @override
   String get rulesBoxEmpty => 'Nothing set up yet';
@@ -4282,14 +4260,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesBoxSavingAdd => 'Set up saving';
 
   @override
-  String get rulesBoxCardPlanNote => 'Paid through the bill · no rule';
+  String get rulesBoxCardPlanNote => 'Paid through the bill · no recurring';
 
   @override
-  String get rulesBoxPlanAdd => 'Add a payment rule';
+  String get rulesBoxPlanAdd => 'Add a recurring payment';
 
   @override
   String get rulesBoxPlanEmpty =>
-      'No rule yet · tap \"pay this round\" when it is due';
+      'No recurring yet · tap \"pay this round\" when it is due';
 
   @override
   String rulesNewNameSaving(String name) {
@@ -4368,7 +4346,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ruleNewTitle => 'New rule';
+  String get ruleNewTitle => 'Set amount & repeat';
 
   @override
   String get ruleStatusActive => 'Active';
@@ -4378,34 +4356,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulePausedBanner =>
-      'This rule is paused · no new rounds · recorded rounds stay';
-
-  @override
-  String get ruleInRecurring => 'In recurring';
-
-  @override
-  String get ruleInRecurringHint => 'A rule always sits under a recurring';
-
-  @override
-  String ruleInRecurringNew(String name) {
-    return '$name · new';
-  }
+      'This item is paused · no new rounds · recorded rounds stay';
 
   @override
   String get ruleAmountPerRound => 'Per round';
 
   @override
-  String get ruleAmountFixed => 'Fixed';
+  String get ruleAmountAsk => 'Ask when due';
 
   @override
-  String get ruleAmountAsk => 'Each round';
+  String get recurringFieldEnd => 'Ends';
+
+  @override
+  String get recurringDeleteConsequence =>
+      'Deleted for good · what it recorded stays';
 
   @override
   String get ruleAmountSchedule => 'Follows the plan';
 
   @override
   String ruleAmountFollow(int n) {
-    return 'Follows rule $n\'s latest round';
+    return 'Follows the paid-for item\'s latest round';
   }
 
   @override
@@ -4461,7 +4432,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Always off when the amount is typed each round';
 
   @override
-  String get ruleDelete => 'Delete rule';
+  String get ruleDelete => 'Delete amount & repeat';
 
   @override
   String get rulePayer => 'Who pays';
@@ -4476,7 +4447,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulePayerOtherHint => 'Someone pays first; I owe them';
 
   @override
-  String get ruleDeleteConfirm => 'Delete this rule? Recorded rounds stay';
+  String get ruleDeleteConfirm => 'Delete this amount & repeat?';
 
   @override
   String get ruleTypeExpense => 'Expense';
@@ -6764,21 +6735,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get debtsRuleBillOk => 'bill rule ✓';
+  String get debtsRuleBillOk => 'bill recurring ✓';
 
   @override
-  String get debtsRulePlanOk => 'round rule ✓';
-
-  @override
-  String debtsRulesOk(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count rules ✓',
-      one: 'rule ✓',
-    );
-    return '$_temp0';
-  }
+  String get debtsRulePlanOk => 'round recurring ✓';
 
   @override
   String get debtsRuleAsk => 'amount asked';
@@ -7599,7 +7559,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifSetRecurringDueHint =>
-      'A rule\'s default (a rule with its own switch keeps it)';
+      'A recurring item\'s default (one with its own switch keeps it)';
 
   @override
   String get notifSetRecurringDue => 'A round is due';
@@ -7925,7 +7885,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recurringDeleteKeepsWritten =>
-      'Delete this recurring item and every line | What it already recorded stays; its debts become general debts of the counterparty, the balance doesn\'t change';
+      'Delete this recurring item | What it already recorded stays; its debts become general debts of the counterparty, the balance doesn\'t change';
 
   @override
   String get institutionPickTitle => 'Pick an institution';
@@ -8114,7 +8074,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recurringLinesCount(int n) {
-    return '$n lines';
+    return '$n items';
   }
 
   @override
