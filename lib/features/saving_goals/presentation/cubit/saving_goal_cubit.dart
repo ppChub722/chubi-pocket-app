@@ -65,7 +65,8 @@ class SavingGoalCubit extends Cubit<SavingPageState> {
       ),
     );
     try {
-      final detail = await _repo.detail(id);
+      // the page's one call: the recurring box rides in it
+      final detail = await _repo.detail(id, boxes: true);
       emit(state.copyWith(status: SavingPageStatus.loaded, detail: detail));
     } catch (e, st) {
       emit(

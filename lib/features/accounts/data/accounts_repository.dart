@@ -25,7 +25,8 @@ class AccountsRepository {
     return _guard(() async {
       final res = await _client.dio.get<Map<String, dynamic>>(
         '/accounts/$id',
-        queryParameters: const {'include': 'members'},
+        // the wallet page in one call: its recurring box and card bill too
+        queryParameters: const {'include': 'members,boxes'},
       );
       return AccountDetail.fromJson(res.data!);
     });

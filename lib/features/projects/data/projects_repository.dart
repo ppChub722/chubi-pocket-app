@@ -214,6 +214,21 @@ class ProjectsRepository {
         ),
       );
 
+  /// The members page's one call (2026-12-03): the event and its members.
+  Future<(Project, List<ProjectMember>)> membersPage(String projectId) => _call(
+    () async {
+      final res = await _client.dio.get<Map<String, dynamic>>(
+        '/projects/$projectId/members',
+        queryParameters: const {'include': 'project'},
+      );
+      final data = (res.data!['data'] as List).cast<Map<String, dynamic>>();
+      return (
+        Project.fromJson(res.data!['project'] as Map<String, dynamic>),
+        [for (final m in data) ProjectMember.fromJson(m, projectId: projectId)],
+      );
+    },
+  );
+
   Future<List<ProjectMember>> listMembers(String projectId) => _call(() async {
     final res = await _client.dio.get<Map<String, dynamic>>(
       '/projects/$projectId/members',

@@ -486,11 +486,19 @@ class AccountDetail extends Equatable {
     required this.account,
     this.summary,
     this.membersHistory,
+    this.recurringBoxJson,
+    this.cardSummaryJson,
   });
 
   final Account account;
   final AccountSummary? summary;
   final List<WalletMember>? membersHistory;
+
+  /// `include=boxes` (the wallet page's one call, 2026-12-03): the raw
+  /// `recurring_box` and a card's `card_summary`; the page reads them with
+  /// RecurringBox.fromJson / CardSummary.fromJson.
+  final Map<String, dynamic>? recurringBoxJson;
+  final Map<String, dynamic>? cardSummaryJson;
 
   AccountDetail copyWith({
     Account? account,
@@ -499,6 +507,8 @@ class AccountDetail extends Equatable {
     account: account ?? this.account,
     summary: summary,
     membersHistory: membersHistory ?? this.membersHistory,
+    recurringBoxJson: recurringBoxJson,
+    cardSummaryJson: cardSummaryJson,
   );
 
   factory AccountDetail.fromJson(Map<String, dynamic> json) => AccountDetail(
@@ -512,10 +522,18 @@ class AccountDetail extends Equatable {
               WalletMember.fromJson(m as Map<String, dynamic>),
           ]
         : null,
+    recurringBoxJson: json['recurring_box'] as Map<String, dynamic>?,
+    cardSummaryJson: json['card_summary'] as Map<String, dynamic>?,
   );
 
   @override
-  List<Object?> get props => [account, summary, membersHistory];
+  List<Object?> get props => [
+    account,
+    summary,
+    membersHistory,
+    recurringBoxJson,
+    cardSummaryJson,
+  ];
 }
 
 class AccountTypeTotal extends Equatable {

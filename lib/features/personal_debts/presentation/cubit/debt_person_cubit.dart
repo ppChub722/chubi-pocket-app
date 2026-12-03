@@ -97,7 +97,14 @@ class DebtPersonState extends Equatable {
     this.recurring = const [],
     this.recurrings = const [],
     this.cardDebts = const [],
+    this.plansJson = const [],
+    this.recurringBoxJson,
   });
+
+  /// The page's one call (2026-12-03): their plans no recurring pays and the
+  /// recurring box of their debt key, raw (DebtPersonDetail).
+  final List<Object?> plansJson;
+  final Map<String, dynamic>? recurringBoxJson;
 
   final String personKey;
   final DebtLoadStatus status;
@@ -142,7 +149,11 @@ class DebtPersonState extends Equatable {
     List<DebtPersonRecurring>? recurring,
     List<DebtCounterpartyRecurring>? recurrings,
     List<DebtCardDebt>? cardDebts,
+    List<Object?>? plansJson,
+    Map<String, dynamic>? recurringBoxJson,
   }) => DebtPersonState(
+    plansJson: plansJson ?? this.plansJson,
+    recurringBoxJson: recurringBoxJson ?? this.recurringBoxJson,
     personKey: personKey,
     status: status ?? this.status,
     balance: balance ?? this.balance,
@@ -176,6 +187,8 @@ class DebtPersonState extends Equatable {
     recurring,
     recurrings,
     cardDebts,
+    plansJson,
+    recurringBoxJson,
   ];
 }
 
@@ -225,6 +238,8 @@ class DebtPersonCubit extends Cubit<DebtPersonState>
           recurring: d.recurring,
           recurrings: d.recurrings,
           cardDebts: d.cardDebts,
+          plansJson: d.plansJson,
+          recurringBoxJson: d.recurringBoxJson,
           current: filtered || curGen != _gen[DebtCycle.current]
               ? null
               : state.current.copyWith(

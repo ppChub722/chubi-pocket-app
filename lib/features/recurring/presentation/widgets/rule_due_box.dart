@@ -1,94 +1,37 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import '../../../../core/network/api_exception.dart';
 import '../../../../ui/ui.dart';
-import '../../data/recurring_repository.dart';
 import '../../domain/recurring_item.dart';
-import '../../domain/rule_group.dart';
 import '../due_boxes.dart';
 import '../occurrence_actions.dart' show openOccurrenceSheet;
 
-/// The due rounds of the recurrings that match [filter] (every page a
-/// recurring touches pulls them by its columns, spec §3).
-Future<List<RecurringItem>> dueOfRules(
-  RecurringRepository repo,
-  RuleFilter filter,
-) async {
-  final recurrings = await repo.recurringsOf(filter);
-  final lists = await Future.wait([
-    for (final r in recurrings) repo.dueItems(ruleId: r.id),
-  ]);
-  return [for (final l in lists) ...l]
-    ..sort((a, b) => a.date.compareTo(b.date));
-}
-
 /// ต้องทำ on a debt page (mock CardNew / PlanNew): the due rounds of the
 /// rules that touch it, as the รอยืนยัน box of the list page; nothing when
-/// none is due. [reloadKey] changes = load again (a rule was added).
-class RuleDueBox extends StatefulWidget {
-  const RuleDueBox({
-    required this.filter,
-    this.onChanged,
-    this.reloadKey,
-    super.key,
-  });
+/// none is due.
+///
+/// It never fetches (one call per page, owner 2026-12-03): [items] are the
+/// page answer's `recurring_box.due`; a settled round makes the page re-run
+/// its call ([onChanged]).
+class RuleDueBox extends StatelessWidget {
+  const RuleDueBox({required this.items, this.onChanged, super.key});
 
-  final RuleFilter filter;
+  final List<RecurringItem> items;
 
-  /// A round was settled here (the page reloads its own numbers).
+  /// A round was settled here (the page reloads its one call).
   final VoidCallback? onChanged;
-  final Object? reloadKey;
-
-  @override
-  State<RuleDueBox> createState() => _RuleDueBoxState();
-}
-
-class _RuleDueBoxState extends State<RuleDueBox> {
-  List<RecurringItem> _due = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  @override
-  void didUpdateWidget(RuleDueBox old) {
-    super.didUpdateWidget(old);
-    if (old.filter != widget.filter || old.reloadKey != widget.reloadKey) {
-      unawaited(_load());
-    }
-  }
-
-  Future<void> _load() async {
-    try {
-      final due = await dueOfRules(
-        RecurringRepository.of(context),
-        widget.filter,
-      );
-      if (mounted) setState(() => _due = due);
-    } on ApiException {
-      // the page's own pay buttons still work
-    }
-  }
-
-  void _changed(ItemWriteResult _) {
-    widget.onChanged?.call();
-    unawaited(_load());
-  }
 
   @override
   Widget build(BuildContext context) {
-    if (_due.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty) return const SizedBox.shrink();
+    void changed(ItemWriteResult _) => onChanged?.call();
+    final sorted = [...items]..sort((a, b) => a.date.compareTo(b.date));
     return DueBoxes(
-      items: _due,
+      items: sorted,
       showDate: false,
       titleOf: (i) => i.recurring?.name ?? i.title,
       leading: (i) => DateTile(date: i.date),
-      onChanged: _changed,
-      onOpen: (i) => openOccurrenceSheet(context, i, onChanged: _changed),
+      onChanged: changed,
+      onOpen: (i) => openOccurrenceSheet(context, i, onChanged: changed),
     );
   }
 }

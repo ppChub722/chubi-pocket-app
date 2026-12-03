@@ -42,15 +42,14 @@ class _ProjectMembersPageState extends State<ProjectMembersPage> {
       _error = null;
     });
     try {
-      final repo = context.read<ProjectsRepository>();
-      final results = await Future.wait([
-        repo.get(widget.projectId),
-        repo.listMembers(widget.projectId),
-      ]);
+      // the page's one call: the event and its members
+      final (project, members) = await context
+          .read<ProjectsRepository>()
+          .membersPage(widget.projectId);
       if (!mounted) return;
       setState(() {
-        _project = results[0] as Project;
-        _members = results[1] as List<ProjectMember>;
+        _project = project;
+        _members = members;
         _loading = false;
       });
     } catch (e, st) {

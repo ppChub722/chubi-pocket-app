@@ -657,9 +657,17 @@ class DebtPersonDetail extends Equatable {
     this.recurring = const [],
     this.recurrings = const [],
     this.cardDebts = const [],
+    this.plansJson = const [],
+    this.recurringBoxJson,
   });
 
   final PersonBalance balance;
+
+  /// `include=boxes` (the person page's one call, 2026-12-03): their debt
+  /// plans no recurring pays (raw, DebtPlan.tryParse) and the raw
+  /// `recurring_box` (RecurringBox.fromJson) of their debt key.
+  final List<Object?> plansJson;
+  final Map<String, dynamic>? recurringBoxJson;
 
   final DebtEntriesPage entries;
   final DebtCounts counts;
@@ -692,6 +700,8 @@ class DebtPersonDetail extends Equatable {
           for (final c in (json['card_debts'] as List?) ?? const [])
             ?DebtCardDebt.tryParse(c),
         ],
+        plansJson: (json['plans'] as List?) ?? const [],
+        recurringBoxJson: json['recurring_box'] as Map<String, dynamic>?,
       );
 
   @override
@@ -703,6 +713,8 @@ class DebtPersonDetail extends Equatable {
     recurring,
     recurrings,
     cardDebts,
+    plansJson,
+    recurringBoxJson,
   ];
 }
 

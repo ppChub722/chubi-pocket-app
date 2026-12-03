@@ -7,21 +7,17 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/shell/app_page.dart';
 import '../../../../app/shell/app_top_bar.dart';
-import '../../../../core/network/api_exception.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
 import '../../../accounts/presentation/widgets/account_picker.dart';
 import '../../../recurring/domain/recurring.dart'
     show PlanInterestMethod, RecurringKind;
-import '../../../recurring/data/recurring_repository.dart';
 import '../../../recurring/domain/recurring_item.dart';
 import '../../../recurring/domain/rule_draft.dart';
-import '../../../recurring/domain/rule_group.dart';
 import '../../../recurring/presentation/due_boxes.dart';
 import '../../../recurring/presentation/occurrence_actions.dart'
     show openOccurrenceSheet;
-import '../../../recurring/presentation/widgets/rule_due_box.dart'
-    show dueOfRules;
+import '../../../recurring/domain/recurring_box.dart';
 import '../../../recurring/presentation/widgets/rules_box.dart';
 import '../../../recurring/domain/recurring_page.dart';
 import '../../data/personal_debts_repository.dart';
@@ -47,9 +43,14 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
   bool _allUpcoming = false;
   bool _allPast = false;
 
+  /// The rules that pay this plan and their due rounds, in the page's one
+  /// call (recurring_box).
+  RecurringBox? _box;
+
   /// ต้องทำ: the due rounds of the rules that pay this plan (mock PlanNew);
   /// with none, the next installment card and its buttons (CarNoRule).
-  List<RecurringItem> _due = const [];
+  List<RecurringItem> get _due =>
+      [...?_box?.due]..sort((a, b) => a.date.compareTo(b.date));
 
   PersonalDebtsRepository get _repo => context.read<PersonalDebtsRepository>();
 
@@ -59,30 +60,19 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
     _load();
   }
 
+  /// The page's one call: the plan and its recurring box.
   Future<void> _load() async {
-    unawaited(_loadDue());
     try {
-      final p = await _repo.plan(widget.id);
+      final (p, box) = await _repo.planPage(widget.id);
       if (mounted) {
         setState(() {
           _plan = p;
+          _box = RecurringBox.fromJson(box);
           _error = null;
         });
       }
     } catch (e) {
       if (mounted) setState(() => _error = e);
-    }
-  }
-
-  Future<void> _loadDue() async {
-    try {
-      final due = await dueOfRules(
-        RecurringRepository.of(context),
-        RuleFilter(debtPlanId: widget.id),
-      );
-      if (mounted) setState(() => _due = due);
-    } on ApiException {
-      // the next card stays: จ่ายงวดนี้ by hand still works
     }
   }
 
@@ -393,7 +383,7 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
       else if (!v.closed)
         RulesBox(
           key: ValueKey('planRules:${widget.id}'),
-          filter: RuleFilter(debtPlanId: widget.id),
+          recurrings: _box?.recurrings ?? const [],
           preset: RuleDraft.blank(
             RecurringKind.debt,
             start: next?.dueDate,

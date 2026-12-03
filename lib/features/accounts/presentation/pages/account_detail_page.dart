@@ -26,11 +26,10 @@ import '../../../transactions/presentation/pages/transactions_list_page.dart';
 import '../../../transactions/presentation/tx_list_filters.dart';
 import '../../../transactions/presentation/widgets/quick_create_sheet.dart';
 import '../../../transactions/domain/refs.dart' show AccountRef;
-import '../../../personal_debts/data/personal_debts_repository.dart';
 import '../../../personal_debts/domain/debt_plans.dart' show CardSummary;
 import '../../../recurring/domain/recurring.dart' show RecurringKind;
 import '../../../recurring/domain/rule_draft.dart';
-import '../../../recurring/domain/rule_group.dart';
+import '../../../recurring/domain/recurring_box.dart';
 import '../../../recurring/presentation/widgets/rules_box.dart';
 import '../../domain/account.dart';
 import '../../domain/account_identifier.dart';
@@ -137,6 +136,10 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
           return _AccountDetailView(
             account: account,
             members: _detail?.membersHistory,
+            // the page's one call brings its recurring box and card bill
+            box: RecurringBox.fromJson(_detail?.recurringBoxJson),
+            card: CardSummary.tryParse(_detail?.cardSummaryJson),
+            boxLoaded: _detail != null,
             openMembers: widget.openMembers,
             onAccount: _onAccount,
             onMembers: _onMembers,
@@ -178,6 +181,9 @@ class _AccountDetailView extends StatefulWidget {
   const _AccountDetailView({
     required this.account,
     this.members,
+    this.box,
+    this.card,
+    this.boxLoaded = false,
     this.openMembers = false,
     this.popOnCreate = false,
     this.onAccount,
@@ -187,6 +193,17 @@ class _AccountDetailView extends StatefulWidget {
   });
 
   final bool popOnCreate;
+
+  /// The recurrings from or into the wallet (`recurring_box`); null with an
+  /// older server.
+  final RecurringBox? box;
+
+  /// A card / PayLater wallet's bill (the hero's facts, as on the debts
+  /// page); null for other wallets or while the page loads.
+  final CardSummary? card;
+
+  /// The page's one call came back (the box shows its rows, not loading).
+  final bool boxLoaded;
 
   /// The persisted wallet (fresh from the cubit on every rebuild); null while
   /// creating.
@@ -252,22 +269,6 @@ class _AccountDetailViewState extends State<_AccountDetailView>
       if (mounted) setState(() => _providers = s.providers);
     });
     unawaited(providers.loadIfNeeded());
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_loadCard()));
-  }
-
-  /// A card / PayLater wallet's bill (the hero's facts, as on the debts
-  /// page); null for other wallets or while it loads.
-  CardSummary? _card;
-
-  Future<void> _loadCard() async {
-    final a = widget.account;
-    if (a == null || !a.isLiability || !mounted) return;
-    try {
-      final c = await context.read<PersonalDebtsRepository>().cardSummary(a.id);
-      if (mounted) setState(() => _card = c);
-    } catch (_) {
-      // the ring still shows; the bill facts come back on the next visit
-    }
   }
 
   @override
@@ -276,7 +277,6 @@ class _AccountDetailViewState extends State<_AccountDetailView>
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeOpenMembers());
     final a = widget.account;
     if (a != null && a != oldWidget.account) {
-      unawaited(_loadCard());
       final next = _AccountDraft.from(a);
       if (next != original) resetDraft(next);
       _flows.clear();
@@ -914,7 +914,7 @@ class _AccountDetailViewState extends State<_AccountDetailView>
   /// WalletKbank); + starts one with this wallet as its source.
   Widget _rulesBox(AppLocalizations l, Account a) => RulesBox(
     key: ValueKey('walletRules:${a.id}'),
-    filter: RuleFilter.wallet(a.id),
+    recurrings: widget.boxLoaded ? (widget.box?.recurrings ?? const []) : null,
     preset: RuleDraft.blank(RecurringKind.expense).copyWith(
       account: AccountRef(
         id: a.id,
@@ -1025,7 +1025,7 @@ class _AccountDetailViewState extends State<_AccountDetailView>
     // this bill beside it, ตัด / ครบกำหนด top right)
     final ringed =
         a.isLiability && a.creditLimit != null && a.creditUsedPct != null;
-    final card = _card;
+    final card = widget.card;
     String money(num v) => moneyString(context, v, symbol: symbol);
     String short(DateTime d) => DateFormatter.short(d, locale: locale);
     final edit = _isOwner

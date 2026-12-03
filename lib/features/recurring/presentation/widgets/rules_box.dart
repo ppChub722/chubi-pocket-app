@@ -4,24 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/shell/tab_nav.dart';
-import '../../../../core/network/api_exception.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
-import '../../data/recurring_repository.dart';
 import '../../domain/recurring.dart';
-import '../../domain/recurring_item.dart' show RecurringDetail;
 import '../../domain/rule_draft.dart';
-import '../../domain/rule_group.dart';
 import '../pages/rule_page.dart';
 import '../recurring_rows.dart';
 
-/// The recurrings that touch this page (spec §3, pulled by their own columns
-/// with [filter]); a tap opens the recurring. + makes a new recurring with
-/// this page's field prefilled ([preset]) and named [newName] (one recurring
-/// = one template since 2026-12-01).
+/// The recurrings that touch this page (spec §3, by their own columns); a
+/// tap opens the recurring. + makes a new recurring with this page's field
+/// prefilled ([preset]) and named [newName] (one recurring = one template
+/// since 2026-12-01).
+///
+/// It never fetches (one call per page, owner 2026-12-03): [recurrings] come
+/// in the page's own answer (`recurring_box`), null while it loads; after +
+/// the page re-runs its call ([onChanged]).
 class RulesBox extends StatefulWidget {
   const RulesBox({
-    required this.filter,
+    required this.recurrings,
     required this.preset,
     required this.newName,
     this.title,
@@ -37,7 +37,7 @@ class RulesBox extends StatefulWidget {
   /// Nothing at all until a recurring shows (the card page: no empty box).
   final bool hideWhenEmpty;
 
-  final RuleFilter filter;
+  final List<Recurring>? recurrings;
   final RuleDraft preset;
   final String newName;
   final String? title;
@@ -50,7 +50,8 @@ class RulesBox extends StatefulWidget {
   /// The empty row's second line (default ยังไม่ตั้ง).
   final String? emptyHint;
 
-  /// A recurring was saved / changed here (the page reloads its own numbers).
+  /// Back from + (a recurring may have been made): the page re-runs its one
+  /// call, which brings the box's rows too.
   final VoidCallback? onChanged;
 
   @override
@@ -58,39 +59,8 @@ class RulesBox extends StatefulWidget {
 }
 
 class _RulesBoxState extends State<RulesBox> {
-  List<Recurring>? _recurrings;
-  Object? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  @override
-  void didUpdateWidget(RulesBox old) {
-    super.didUpdateWidget(old);
-    if (old.filter != widget.filter) unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    try {
-      final list = await RecurringRepository.of(
-        context,
-      ).recurringsOf(widget.filter);
-      if (mounted) {
-        setState(() {
-          _recurrings = list;
-          _error = null;
-        });
-      }
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e);
-    }
-  }
-
   Future<void> _add() async {
-    final r = await context.push<Object?>(
+    await context.push<Object?>(
       '/recurring-rules/new',
       extra: RulePageArgs(
         fromPage: RuleFromPage(
@@ -100,9 +70,7 @@ class _RulesBoxState extends State<RulesBox> {
         ),
       ),
     );
-    if (!mounted) return;
-    if (r is RecurringDetail) widget.onChanged?.call();
-    unawaited(_load());
+    if (mounted) widget.onChanged?.call();
   }
 
   void _open(Recurring r) => openPage(context, '/recurring/${r.id}');
@@ -110,7 +78,7 @@ class _RulesBoxState extends State<RulesBox> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final list = _recurrings;
+    final list = widget.recurrings;
     final rows = [
       for (final r in list ?? const <Recurring>[])
         RecurringRow(
@@ -127,8 +95,6 @@ class _RulesBoxState extends State<RulesBox> {
       rows: rows,
       count: list?.length,
       loaded: list != null,
-      error: _error,
-      onRetry: _load,
       empty:
           widget.empty ??
           SectionCard(

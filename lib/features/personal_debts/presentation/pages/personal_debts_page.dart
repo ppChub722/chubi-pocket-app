@@ -9,11 +9,8 @@ import '../../../../app/shell/app_top_bar.dart';
 import '../../../../app/shell/quick_create_context.dart';
 import '../../../../app/shell/quick_create_look.dart';
 import '../../../../app/shell/tab_nav.dart';
-import '../../../../core/network/api_exception.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
-import '../../../recurring/data/recurring_repository.dart';
-import '../../../recurring/domain/rule_group.dart';
 import '../../../recurring/domain/recurring.dart';
 import '../../data/personal_debts_repository.dart';
 import '../../domain/debt_directory.dart';
@@ -55,41 +52,37 @@ class _PeopleViewState extends State<_PeopleView> {
   @override
   void initState() {
     super.initState();
-    _loadCards();
+    _load();
   }
 
-  Future<void> _loadCards() async {
-    final repo = context.read<PersonalDebtsRepository>();
+  /// The page's one call (GET /debts/overview): plans, cards and the rules
+  /// of every row. The people come from the sync dataset.
+  Future<void> _load() async {
     try {
-      final plans = await repo.plans();
-      if (mounted) {
-        setState(
-          () => _plans = [
-            for (final p in plans)
-              if (p.iOwe && !p.plan.closed && p.plan.next != null) p,
-          ],
-        );
-      }
-    } catch (_) {}
-    try {
-      final cards = await repo.cardSummaries();
-      if (mounted) {
-        setState(
-          () => _cards = [
-            for (final c in cards)
-              if (c.owed > 0.005 || c.plans.isNotEmpty) c,
-          ],
-        );
-      }
+      final o = await context.read<PersonalDebtsRepository>().debtsOverview();
+      if (!mounted) return;
+      setState(() {
+        _plans = [
+          for (final p in o.plans)
+            if (p.iOwe && !p.plan.closed && p.plan.next != null) p,
+        ];
+        _cards = [
+          for (final c in o.cards)
+            if (c.owed > 0.005 || c.plans.isNotEmpty) c,
+        ];
+        _rules = {
+          for (final e in o.recurrings.entries)
+            e.key: [for (final r in e.value) Recurring.fromJson(r)],
+        };
+      });
     } catch (_) {
       // the people list still shows; cards come back on the next visit
     }
   }
 
   /// The rules that touch a debt, by `card:id` / `plan:id` / `key:debtKey`
-  /// (mock DebtsMain: "rule จ่ายบิล ✓", "n rules ✓"); asked once each.
-  final _rules = <String, List<Recurring>>{};
-  final _rulesAsked = <String>{};
+  /// (mock DebtsMain: "rule จ่ายบิล ✓", "n rules ✓"), from the page's call.
+  Map<String, List<Recurring>> _rules = const {};
 
   /// Groups closed with their head's ⌃ (open by default).
   final _folded = <String>{};
@@ -97,19 +90,6 @@ class _PeopleViewState extends State<_PeopleView> {
   void _toggle(String key) => setState(
     () => _folded.contains(key) ? _folded.remove(key) : _folded.add(key),
   );
-
-  void _askRules(String key, RuleFilter filter) {
-    if (!_rulesAsked.add(key)) return;
-    final repo = RecurringRepository.of(context);
-    unawaited(() async {
-      try {
-        final groups = await repo.recurringsOf(filter);
-        if (mounted) setState(() => _rules[key] = groups);
-      } on ApiException {
-        // no chip; the debt itself still shows
-      }
-    }());
-  }
 
   bool _hasRules(String key) => _rules[key]?.isNotEmpty ?? false;
 
@@ -156,7 +136,6 @@ class _PeopleViewState extends State<_PeopleView> {
     // a card is its wallet page (owner 2026-11-28)
     void open() => openPage(context, '/accounts/${c.account.id}');
     final key = 'card:${c.account.id}';
-    _askRules(key, RuleFilter(toAccountId: c.account.id));
     final due = c.bill.dueDate;
     return SectionCard(
       key: ValueKey('debtCard-${c.account.id}'),
@@ -237,7 +216,6 @@ class _PeopleViewState extends State<_PeopleView> {
   Widget _planRow(AppLocalizations l, DebtPlan x, String symbol) {
     String money(double v) => moneyString(context, v, symbol: symbol);
     final key = 'plan:${x.id}';
-    _askRules(key, RuleFilter(debtPlanId: x.id));
     final next = x.plan.next;
     final today = DateUtils.dateOnly(DateTime.now());
     final due = next == null
@@ -322,7 +300,6 @@ class _PeopleViewState extends State<_PeopleView> {
   /// under it its loan plans, the recurrings whose rules touch it and its
   /// first rows.
   Widget _group(AppLocalizations l, PersonBalance p, String symbol) {
-    _askRules('key:${p.key}', RuleFilter(debtKey: p.key));
     final plans = [
       for (final x in _plans)
         if (!x.isCard && x.creditorKey == p.key) x,

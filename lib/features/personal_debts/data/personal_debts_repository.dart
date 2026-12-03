@@ -20,6 +20,8 @@ class PersonalDebtsRepository {
         queryParameters: <String, dynamic>{
           'per_page': perPage.toString(),
           'cycle': cycle.wire,
+          // the person page in one call: their plans + recurring box too
+          'include': 'boxes',
         },
       );
       return DebtPersonDetail.fromJson(res.data!);
@@ -288,38 +290,60 @@ class PersonalDebtsRepository {
     }
   }
 
-  /// My cards / PayLater wallets as debts (bill, unbilled, plans).
-  Future<List<CardSummary>> cardSummaries() => _call(() async {
-    final res = await _client.dio.get<Map<String, dynamic>>('/card-summaries');
-    return [
-      for (final c in (res.data?['data'] as List?) ?? const [])
-        ?CardSummary.tryParse(c),
-    ];
-  });
-
-  Future<CardSummary> cardSummary(String accountId) => _call(() async {
-    final res = await _client.dio.get<Map<String, dynamic>>(
-      '/card-summaries/$accountId',
-    );
-    return CardSummary.tryParse(res.data)!;
-  });
-
-  /// My plans (open first); [accountId] = only the plans on that card.
-  Future<List<DebtPlan>> plans({String? accountId}) => _call(() async {
-    final res = await _client.dio.get<Map<String, dynamic>>(
-      '/debt-plans',
-      queryParameters: {'account_id': ?accountId},
-    );
-    return [
-      for (final p in (res.data?['data'] as List?) ?? const [])
-        ?DebtPlan.tryParse(p),
-    ];
-  });
-
   Future<DebtPlan> plan(String id) => _call(() async {
     final res = await _client.dio.get<Map<String, dynamic>>('/debt-plans/$id');
     return DebtPlan.tryParse(res.data)!;
   });
+
+  /// GET /debts/overview, the debts page's one call (2026-12-03): the plans,
+  /// the card bills, and the raw recurrings that touch each card / plan /
+  /// person, keyed `card:<id>` | `plan:<id>` | `key:<debt key>`
+  /// (Recurring.fromJson each).
+  Future<
+    ({
+      List<DebtPlan> plans,
+      List<CardSummary> cards,
+      Map<String, List<Map<String, dynamic>>> recurrings,
+    })
+  >
+  debtsOverview() => _call(() async {
+    final res = await _client.dio.get<Map<String, dynamic>>('/debts/overview');
+    final body = res.data ?? const <String, dynamic>{};
+    final raw = body['recurrings'];
+    return (
+      plans: [
+        for (final p in body['plans'] as List? ?? const [])
+          ?DebtPlan.tryParse(p),
+      ],
+      cards: [
+        for (final c in body['cards'] as List? ?? const [])
+          ?CardSummary.tryParse(c),
+      ],
+      recurrings: {
+        if (raw is Map<String, dynamic>)
+          for (final e in raw.entries)
+            e.key: [
+              for (final r in e.value as List? ?? const [])
+                if (r is Map<String, dynamic>) r,
+            ],
+      },
+    );
+  });
+
+  /// The plan page's one call (2026-12-03): the plan and its raw
+  /// `recurring_box` (RecurringBox.fromJson: the rules paying it + their due
+  /// rounds).
+  Future<(DebtPlan, Map<String, dynamic>?)> planPage(String id) =>
+      _call(() async {
+        final res = await _client.dio.get<Map<String, dynamic>>(
+          '/debt-plans/$id',
+          queryParameters: const {'include': 'boxes'},
+        );
+        return (
+          DebtPlan.tryParse(res.data)!,
+          res.data?['recurring_box'] as Map<String, dynamic>?,
+        );
+      });
 
   /// POST /debt-plans (the BE DebtPlanInput as a map).
   Future<DebtPlan> createPlan(Map<String, dynamic> body) => _call(() async {

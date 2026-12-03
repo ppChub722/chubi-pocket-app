@@ -86,8 +86,8 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(context.read<RecurringDirectoryCubit>().loadIfNeeded());
-      unawaited(_loadMonth());
-      unawaited(_loadDue());
+      // the page's one call: the month and ต้องจัดการ together
+      unawaited(_loadMonth(withDue: true));
     });
   }
 
@@ -117,11 +117,19 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
     super.dispose();
   }
 
-  Future<void> _loadMonth() async {
+  /// [withDue]: ต้องจัดการ comes in the same call (opening the page, a pull).
+  Future<void> _loadMonth({bool withDue = false}) async {
     final seq = ++_itemsSeq;
     final month = _month;
     try {
-      final items = await _repo.monthItems(month);
+      final List<RecurringItem> items;
+      if (withDue) {
+        final r = await _repo.monthAndDue(month);
+        items = r.month;
+        if (mounted) _takeDue(r.due);
+      } else {
+        items = await _repo.monthItems(month);
+      }
       if (!mounted || seq != _itemsSeq) return;
       setState(() {
         _items = items..sort((a, b) => a.date.compareTo(b.date));
@@ -152,19 +160,23 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
       i.state == OccurrenceState.pending ||
       (i.needsAmount && !i.state.settled);
 
+  /// ต้องจัดการ alone: a write elsewhere made a new row due.
   Future<void> _loadDue() async {
     try {
       final items = await _repo.dueItems();
-      if (!mounted) return;
-      setState(() {
-        _due = [
-          for (final i in items)
-            if (_todo(i)) i,
-        ]..sort((a, b) => a.date.compareTo(b.date));
-      });
+      if (mounted) _takeDue(items);
     } on ApiException {
       // The card stays hidden; the month list still shows what is due.
     }
+  }
+
+  void _takeDue(List<RecurringItem> items) {
+    setState(() {
+      _due = [
+        for (final i in items)
+          if (_todo(i)) i,
+      ]..sort((a, b) => a.date.compareTo(b.date));
+    });
     if (_focusDue && _due.isNotEmpty) {
       _focusDue = false;
       _scrollToDue();
@@ -173,8 +185,7 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
 
   Future<void> _refresh() async {
     await Future.wait([
-      _loadMonth(),
-      _loadDue(),
+      _loadMonth(withDue: true),
       context.read<RecurringDirectoryCubit>().load(),
     ]);
   }
@@ -188,8 +199,7 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
           if (_todo(i)) i,
       ];
     });
-    unawaited(_loadMonth());
-    unawaited(_loadDue());
+    unawaited(_loadMonth(withDue: true));
     unawaited(context.read<RecurringDirectoryCubit>().load());
   }
 

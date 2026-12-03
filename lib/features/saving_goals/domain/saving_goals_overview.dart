@@ -196,6 +196,7 @@ class SavingGoalDetail extends Equatable {
     this.history = const [],
     this.entries = const SavingEntryPage(),
     this.deletePreview,
+    this.recurringBoxJson,
   });
 
   final SavingGoal? goal;
@@ -205,6 +206,10 @@ class SavingGoalDetail extends Equatable {
   final SavingEntryPage entries;
 
   final SavingDeletePreview? deletePreview;
+
+  /// `include=boxes` (the goal page's one call, 2026-12-03): the raw
+  /// `recurring_box` (RecurringBox.fromJson) of the recurrings into the goal.
+  final Map<String, dynamic>? recurringBoxJson;
 
   bool get isSpare => goal == null;
 
@@ -238,6 +243,7 @@ class SavingGoalDetail extends Equatable {
               (json['delete_preview'] as Map).cast<String, dynamic>(),
             )
           : null,
+      recurringBoxJson: json['recurring_box'] as Map<String, dynamic>?,
     );
   }
 
@@ -247,6 +253,7 @@ class SavingGoalDetail extends Equatable {
     byWallet: byWallet,
     history: history,
     entries: entries ?? this.entries,
+    recurringBoxJson: recurringBoxJson,
   );
 
   @override
@@ -257,6 +264,7 @@ class SavingGoalDetail extends Equatable {
     history,
     entries,
     deletePreview,
+    recurringBoxJson,
   ];
 }
 

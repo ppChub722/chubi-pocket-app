@@ -34,14 +34,19 @@ class SavingGoalsRepository {
     return SavingGoalsOverview.fromJson(res.data!);
   });
 
-  Future<SavingGoalDetail> detail(String id, {bool deletePreview = false}) =>
-      _guard(() async {
-        final res = await _client.dio.get<Map<String, dynamic>>(
-          '/saving-goals/$id',
-          queryParameters: {if (deletePreview) 'include': 'delete_preview'},
-        );
-        return SavingGoalDetail.fromJson(res.data!);
-      });
+  /// [boxes]: the goal page's one call (its recurring box too).
+  Future<SavingGoalDetail> detail(
+    String id, {
+    bool deletePreview = false,
+    bool boxes = false,
+  }) => _guard(() async {
+    final include = [if (deletePreview) 'delete_preview', if (boxes) 'boxes'];
+    final res = await _client.dio.get<Map<String, dynamic>>(
+      '/saving-goals/$id',
+      queryParameters: {if (include.isNotEmpty) 'include': include.join(',')},
+    );
+    return SavingGoalDetail.fromJson(res.data!);
+  });
 
   Future<SavingEntryPage> entries({
     required String bucketId,

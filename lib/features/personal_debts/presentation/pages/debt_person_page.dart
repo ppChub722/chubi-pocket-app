@@ -8,7 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../recurring/domain/rule_draft.dart';
-import '../../../recurring/domain/rule_group.dart';
+import '../../../recurring/domain/recurring_box.dart';
 import '../../../recurring/presentation/pages/rule_page.dart';
 import '../../../recurring/presentation/widgets/rule_due_box.dart';
 import '../../../recurring/presentation/widgets/rules_box.dart';
@@ -67,8 +67,6 @@ class _PersonView extends StatefulWidget {
 }
 
 class _PersonViewState extends State<_PersonView> {
-  /// Bumped when a rule is saved here: ต้องทำ loads again.
-  int _rulesTick = 0;
   final _heroKey = GlobalKey();
   final _search = TextEditingController();
   final _toolbar = PpForgeListToolbarState.local();
@@ -76,42 +74,15 @@ class _PersonViewState extends State<_PersonView> {
   bool _showEarlier = false;
 
   /// 0.4.3: this counterparty's debt plans that no reminder pays (those that
-  /// one pays show in the รายการประจำ section).
-  List<DebtPlan> _plans = const [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPlans();
-  }
-
-  Future<void> _loadPlans() async {
-    final key = context
-        .findAncestorWidgetOfExactType<DebtPersonPage>()
-        ?.personKey;
-    final repo = context.read<PersonalDebtsRepository>();
-    try {
-      final all = await repo.plans();
-      if (mounted) {
-        setState(
-          () => _plans = [
-            for (final p in all)
-              if (p.creditorKey == key && p.recurringId == null) p,
-          ],
-        );
-      }
-    } catch (_) {
-      // the page shows without them
-    }
-  }
-
-  Widget? _plansSection(AppLocalizations l) {
-    if (_plans.isEmpty) return null;
+  /// one pays show in the รายการประจำ section); in the page's one call.
+  Widget? _plansSection(AppLocalizations l, DebtPersonState s) {
+    final plans = [for (final p in s.plansJson) ?DebtPlan.tryParse(p)];
+    if (plans.isEmpty) return null;
     return SectionCard(
       key: const ValueKey('debtPlans'),
-      title: '${l.debtPlanTitle} | ${_plans.length}',
+      title: '${l.debtPlanTitle} | ${plans.length}',
       children: [
-        for (final p in _plans)
+        for (final p in plans)
           InfoRow(
             key: ValueKey('debtPlan-${p.id}'),
             label: '${p.name} · ${p.plan.done}/${p.plan.count}',
@@ -119,7 +90,7 @@ class _PersonViewState extends State<_PersonView> {
             showChevron: true,
             onTap: () async {
               await context.push('/personal-debts/plans/${p.id}');
-              if (mounted) _loadPlans();
+              if (mounted) unawaited(_cubit.load());
             },
           ),
       ],
@@ -332,13 +303,12 @@ class _PersonViewState extends State<_PersonView> {
         // ต้องทำ: the due rounds of this counterparty's rules
         RuleDueBox(
           key: ValueKey('personDue:${b.key}'),
-          filter: RuleFilter(debtKey: b.key),
-          reloadKey: _rulesTick,
+          items: RecurringBox.fromJson(s.recurringBoxJson)?.due ?? const [],
           onChanged: () => unawaited(_cubit.load()),
         ),
-        _rulesBox(l, b),
+        _rulesBox(l, b, s),
       ],
-      ?_plansSection(l),
+      ?_plansSection(l, s),
       PpForgeListToolbar(
         state: _toolbar,
         search: ListToolbarSearch(
@@ -397,18 +367,19 @@ class _PersonViewState extends State<_PersonView> {
       );
 
   /// รายการอัตโนมัติ: the debt rules of this counterparty (spec §2.1, §3;
-  /// mock Person): pulled by its key, + prefills the person.
-  Widget _rulesBox(AppLocalizations l, PersonBalance b) => RulesBox(
-    key: ValueKey('personRules:${b.key}'),
-    filter: RuleFilter(debtKey: b.key),
-    preset: _rulePreset(b),
-    newName: l.rulesNewNamePerson(b.person.name),
-    trackingType: b.isInstitution ? 'installment' : 'person_debt',
-    onChanged: () {
-      setState(() => _rulesTick++);
-      unawaited(_cubit.load());
-    },
-  );
+  /// mock Person): by its key, in the page's one call; + prefills the person.
+  Widget _rulesBox(AppLocalizations l, PersonBalance b, DebtPersonState s) =>
+      RulesBox(
+        key: ValueKey('personRules:${b.key}'),
+        recurrings: s.firstLoad
+            ? null
+            : (RecurringBox.fromJson(s.recurringBoxJson)?.recurrings ??
+                  const []),
+        preset: _rulePreset(b),
+        newName: l.rulesNewNamePerson(b.person.name),
+        trackingType: b.isInstitution ? 'installment' : 'person_debt',
+        onChanged: () => unawaited(_cubit.load()),
+      );
 
   void _newRecurring(DebtPersonState s) {
     final b = s.balance!;

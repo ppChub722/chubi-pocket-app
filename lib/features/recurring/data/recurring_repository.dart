@@ -9,7 +9,6 @@ import '../domain/recurring.dart';
 import '../domain/recurring_item.dart';
 import '../domain/recurring_page.dart';
 import '../domain/rule_draft.dart';
-import '../domain/rule_group.dart';
 
 class RecurringRepository {
   RecurringRepository({required ApiClient client}) : _client = client;
@@ -154,18 +153,6 @@ class RecurringRepository {
     (dio) => dio.post('/recurring', data: {...?newRecurring, ...rule.toJson()}),
   );
 
-  /// The recurrings a page shows (their columns touch it).
-  Future<List<Recurring>> recurringsOf(RuleFilter filter) => _call((dio) async {
-    final res = await dio.get<Map<String, dynamic>>(
-      '/recurring',
-      queryParameters: {...filter.toQuery(), 'per_page': '100'},
-    );
-    return [
-      for (final r in (res.data?['data'] as List?) ?? const [])
-        if (r is Map<String, dynamic>) Recurring.fromJson(r),
-    ];
-  });
-
   // ---- plans and installments (0.4.3) ----
 
   /// The installments a plan would make (nothing saved): the form's table.
@@ -279,6 +266,39 @@ class RecurringRepository {
   /// Every occurrence of [month], whatever its status.
   Future<List<RecurringItem>> monthItems(DateTime month) =>
       _allItems({'month': _month(month), 'status': 'all'});
+
+  /// The recurring page's one call (2026-12-03): [month]'s occurrences and
+  /// every due row (`with_due` on the first page), so ต้องจัดการ needs no
+  /// call of its own.
+  Future<({List<RecurringItem> month, List<RecurringItem> due})> monthAndDue(
+    DateTime month,
+  ) => _call((dio) async {
+    final out = <RecurringItem>[];
+    var due = const <RecurringItem>[];
+    var page = 1;
+    while (true) {
+      final res = await dio.get<Map<String, dynamic>>(
+        '/recurring-items',
+        queryParameters: {
+          'month': _month(month),
+          'status': 'all',
+          'page': page,
+          'per_page': 100,
+          if (page == 1) 'with_due': 'true',
+        },
+      );
+      if (page == 1) {
+        due = [
+          for (final d in res.data?['due'] as List? ?? const [])
+            if (d is Map<String, dynamic>) RecurringItem.fromJson(d),
+        ];
+      }
+      final p = ItemPage.fromJson(res.data);
+      out.addAll(p.items);
+      if (!p.hasMore || page >= 20) return (month: out, due: due);
+      page++;
+    }
+  });
 
   /// What ต้องจัดการ lists: the due occurrences, plus this month's coming
   /// ones that still need an amount (`needs_amount`). [ruleId] = one rule's.

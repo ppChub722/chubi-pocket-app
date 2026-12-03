@@ -441,8 +441,12 @@ class _LoadedState extends State<_Loaded>
     ]);
   }
 
+  /// Edit was asked while the list row was still being fetched: it starts
+  /// once the fetched row brings its bill.
+  bool _editOnPaper = false;
+
   /// The bill as GET /transactions/{id} brought it (one call, owner
-  /// 2026-11-04), else read on its own (a row from a list).
+  /// 2026-11-04), else read on its own (the fetch failed).
   Future<void> _loadPaper() async {
     final bill = widget.tx.eventBill;
     if (bill == null) return;
@@ -458,6 +462,10 @@ class _LoadedState extends State<_Loaded>
       if (!mounted) return;
       setState(() => _paper = PaperEditSession(p));
       if (!isEditing) _reload();
+      if (_editOnPaper && !isEditing) {
+        _editOnPaper = false;
+        enterEdit();
+      }
     } on ApiException catch (e) {
       if (mounted) showErrorSnackBar(context, e);
     }
@@ -545,6 +553,11 @@ class _LoadedState extends State<_Loaded>
   /// editable once the bill is read.
   Future<void> _enterEdit({FocusNode? focus, VoidCallback? then}) async {
     if (_inBill && _paper == null) {
+      if (widget.tx.paperJson == null && widget.fetching) {
+        // The fetched row brings its bill (one call per page): edit then.
+        _editOnPaper = true;
+        return;
+      }
       await _loadPaper();
       if (!mounted || isEditing || _paper == null) return;
     }

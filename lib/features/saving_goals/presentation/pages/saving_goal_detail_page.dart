@@ -20,7 +20,7 @@ import '../../../accounts/presentation/widgets/account_picker.dart';
 import '../../../recurring/domain/recurring.dart';
 import '../../../recurring/presentation/cubit/recurring_directory_cubit.dart';
 import '../../../recurring/domain/rule_draft.dart';
-import '../../../recurring/domain/rule_group.dart';
+import '../../../recurring/domain/recurring_box.dart';
 import '../../../recurring/presentation/pages/rule_page.dart';
 import '../../../recurring/presentation/recurring_rows.dart';
 import '../../../recurring/presentation/widgets/rules_box.dart';
@@ -1143,7 +1143,8 @@ class _SavingGoalDetailPageState extends State<SavingGoalDetailPage>
         r.goalId == goalId &&
         r.status != RecurringStatus.archived;
     final planned = g != null && g.targetAmount != null;
-    // a goal: the rules into it, pulled by goal_id (spec §3; mock GoalTrip)
+    // a goal: the rules into it (spec §3; mock GoalTrip), in the page's one
+    // call (recurring_box)
     if (g != null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1153,7 +1154,9 @@ class _SavingGoalDetailPageState extends State<SavingGoalDetailPage>
             SectionCard(title: l.sgPlanTitle, children: _planRows(l, g)),
           RulesBox(
             key: ValueKey('goalRules:${g.id}'),
-            filter: RuleFilter(goalId: g.id),
+            recurrings:
+                RecurringBox.fromJson(d.recurringBoxJson)?.recurrings ??
+                const [],
             preset: RuleDraft.blank(RecurringKind.saving).copyWith(
               goal: SavingGoalRef(id: g.id, name: g.name),
               goalPicked: true,
