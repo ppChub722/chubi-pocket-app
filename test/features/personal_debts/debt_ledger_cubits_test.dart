@@ -5,10 +5,12 @@ import 'package:chubi_pocket/core/network/api_client.dart';
 import 'package:chubi_pocket/core/network/api_exception.dart';
 import 'package:chubi_pocket/features/personal_debts/data/personal_debts_repository.dart';
 import 'package:chubi_pocket/features/personal_debts/domain/debt_ledger.dart';
+import 'package:chubi_pocket/features/personal_debts/domain/debt_plans.dart';
 import 'package:chubi_pocket/features/personal_debts/presentation/cubit/debt_directory_cubit.dart';
 import 'package:chubi_pocket/features/personal_debts/presentation/cubit/debt_people_cubit.dart';
 import 'package:chubi_pocket/features/personal_debts/presentation/cubit/debt_person_cubit.dart';
 import 'package:chubi_pocket/features/personal_debts/presentation/debt_wiring.dart';
+import 'package:chubi_pocket/features/transactions/domain/refs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -282,6 +284,92 @@ void main() {
       expect(dir.byKey('c:c1')!.net, 0);
       expect(c.state.totals.owedToMe, 0);
       await c.close();
+      await dir.close();
+    });
+  });
+
+  group('DebtPeopleCubit with the page call (GET /debts/overview)', () {
+    CardSummary card(String id, double owed) => CardSummary(
+      account: AccountRef(id: id, name: 'Card $id'),
+      bill: CardBill(cycleEnd: DateTime(2026, 12, 1), left: owed),
+      owed: owed,
+    );
+    DebtsOverview overviewOf(List<CardSummary> cards) =>
+        (plans: <DebtPlan>[], cards: cards, recurrings: const {});
+    DebtDirectoryCubit emptyDirectory() {
+      final d = DebtDirectoryCubit(coordinator: testCoordinator());
+      d.applySync({
+        'data': <Object>[],
+        'totals': <String, dynamic>{},
+        'pagination': {'page': 1, 'per_page': 1, 'total': 0, 'total_pages': 1},
+      });
+      return d;
+    }
+
+    test('cards only (no person, no institution) is not empty; the page '
+        'loads until the call answers', () async {
+      final dir = emptyDirectory();
+      final gate = Completer<DebtsOverview>();
+      final c = DebtPeopleCubit(directory: dir, overview: () => gate.future);
+      final started = c.start();
+      expect(c.state.items, isEmpty);
+      expect(c.state.pageLoading, isTrue);
+      gate.complete(overviewOf([card('a1', 500), card('a2', 0)]));
+      await started;
+      expect(c.state.pageLoading, isFalse);
+      expect(c.state.cards.map((x) => x.account.id), ['a1']);
+      expect(c.state.pageEmpty, isFalse);
+      expect(c.state.pageError, isNull);
+      await c.close();
+      await dir.close();
+    });
+
+    test('the call failing on open fails the page; a retry reloads it; a '
+        'later failure keeps the cards', () async {
+      final dir = emptyDirectory();
+      var fail = true;
+      var calls = 0;
+      final c = DebtPeopleCubit(
+        directory: dir,
+        overview: () async {
+          calls++;
+          if (fail) {
+            throw const ApiException(code: 'INTERNAL', message: 'down');
+          }
+          return overviewOf([card('a1', 500)]);
+        },
+      );
+      await c.start();
+      expect(c.state.pageError!.message, 'down');
+      expect(c.state.pageLoading, isFalse);
+      fail = false;
+      await c.load();
+      expect(c.state.pageError, isNull);
+      expect(c.state.cards, hasLength(1));
+      fail = true;
+      await c.load();
+      expect(c.state.pageError, isNull);
+      expect(c.state.cards, hasLength(1));
+      expect(calls, 3);
+      await c.close();
+      await dir.close();
+    });
+
+    test('a write touching the cards reloads the call', () async {
+      final dir = emptyDirectory();
+      var owed = 500.0;
+      final c = DebtPeopleCubit(
+        directory: dir,
+        overview: () async => overviewOf([card('a1', owed)]),
+      );
+      await c.start();
+      expect(c.state.cards.single.owed, 500);
+      owed = 200;
+      await DataChanges.instance.changed({DataTable.debtsOverview});
+      expect(c.state.cards.single.owed, 200);
+      await c.close();
+      owed = 100;
+      await DataChanges.instance.changed({DataTable.debtsOverview});
       await dir.close();
     });
   });

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/shell/app_page.dart';
 import '../../../../app/shell/app_top_bar.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
 import '../../../accounts/presentation/widgets/account_picker.dart';
@@ -38,7 +39,7 @@ class DebtPlanPage extends StatefulWidget {
 
 class _DebtPlanPageState extends State<DebtPlanPage> {
   DebtPlan? _plan;
-  Object? _error;
+  ApiException? _error;
   bool _busy = false;
   bool _allUpcoming = false;
   bool _allPast = false;
@@ -60,8 +61,11 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
     _load();
   }
 
-  /// The page's one call: the plan and its recurring box.
+  /// The page's one call: the plan and its recurring box. Before the plan
+  /// shows, a failure is the page's error (with retry); after, a snack and the
+  /// page keeps what it holds.
   Future<void> _load() async {
+    if (_plan == null && _error != null) setState(() => _error = null);
     try {
       final (p, box) = await _repo.planPage(widget.id);
       if (mounted) {
@@ -71,8 +75,13 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
           _error = null;
         });
       }
-    } catch (e) {
-      if (mounted) setState(() => _error = e);
+    } catch (e, st) {
+      if (!mounted) return;
+      if (_plan == null) {
+        setState(() => _error = ApiException.from(e, st));
+      } else {
+        showErrorSnackBar(context, e);
+      }
     }
   }
 
@@ -82,7 +91,11 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
     setState(() => _busy = true);
     try {
       final p = await op();
-      if (mounted && p != null) setState(() => _plan = p);
+      if (mounted && p != null) {
+        setState(() => _plan = p);
+        // a round paid / moved / skipped changes the rules' due rounds too
+        unawaited(_load());
+      }
     } catch (e) {
       if (mounted) showErrorSnackBar(context, e);
     } finally {
@@ -198,9 +211,17 @@ class _DebtPlanPageState extends State<DebtPlanPage> {
     return AppPage(
       topBar: AppTopBar(title: p?.name ?? l.debtPlanTitle, showBack: true),
       body: p == null
-          ? (_error != null
-                ? EmptyView.compact(message: '$_error')
-                : const DetailPageSkeleton())
+          ? AsyncStateView.fallback(
+              loading: _error == null,
+              error: _error?.statusCode == 404 ? null : _error,
+              onRetry: _load,
+              skeleton: const DetailPageSkeleton(),
+              notFound: EmptyView(
+                icon: AppIcons.empty,
+                title: l.debtPlanTitle,
+                message: l.errNotFound,
+              ),
+            )
           // the page template clears the top bar and spaces the sections
           // (the old spacer boxes go)
           : DetailPageBody(

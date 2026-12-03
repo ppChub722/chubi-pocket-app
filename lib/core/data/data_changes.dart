@@ -10,6 +10,9 @@ enum DataTable {
   tags,
   contacts,
   debts,
+
+  /// The debts page's one call (GET /debts/overview): cards, plans, rules.
+  debtsOverview,
   dashboard,
   budgets,
   savingGoals,

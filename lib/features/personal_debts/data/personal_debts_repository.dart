@@ -299,14 +299,7 @@ class PersonalDebtsRepository {
   /// the card bills, and the raw recurrings that touch each card / plan /
   /// person, keyed `card:<id>` | `plan:<id>` | `key:<debt key>`
   /// (Recurring.fromJson each).
-  Future<
-    ({
-      List<DebtPlan> plans,
-      List<CardSummary> cards,
-      Map<String, List<Map<String, dynamic>>> recurrings,
-    })
-  >
-  debtsOverview() => _call(() async {
+  Future<DebtsOverview> debtsOverview() => _call(() async {
     final res = await _client.dio.get<Map<String, dynamic>>('/debts/overview');
     final body = res.data ?? const <String, dynamic>{};
     final raw = body['recurrings'];

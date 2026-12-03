@@ -12,6 +12,7 @@ Set<DataTable> tablesForSync({
         DataTable.transactions,
         DataTable.dashboard,
         DataTable.budgets,
+        DataTable.debtsOverview, // a card's bill
       },
       SyncKey.budgets => const {DataTable.budgets, DataTable.dashboard},
       SyncKey.savingGoals => const {DataTable.savingGoals, DataTable.dashboard},
@@ -19,8 +20,15 @@ Set<DataTable> tablesForSync({
     },
   for (final s in sets)
     ...switch (s) {
-      SyncSet.accounts || SyncSet.recurring => const {DataTable.dashboard},
-      SyncSet.debtPeople => const {DataTable.dashboard, DataTable.debts},
+      SyncSet.accounts || SyncSet.recurring => const {
+        DataTable.dashboard,
+        DataTable.debtsOverview, // cards, plans, their rules
+      },
+      SyncSet.debtPeople => const {
+        DataTable.dashboard,
+        DataTable.debts,
+        DataTable.debtsOverview,
+      },
       SyncSet.projects => const {DataTable.projects},
       _ => const <DataTable>{},
     },

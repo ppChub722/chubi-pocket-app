@@ -29,8 +29,12 @@ class PersonalDebtsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (context) =>
-        DebtPeopleCubit(directory: context.read<DebtDirectoryCubit>())..start(),
+    // the people (the app's directory) and the page's one call
+    // (GET /debts/overview: cards, plans, rules) in one state
+    create: (context) => DebtPeopleCubit(
+      directory: context.read<DebtDirectoryCubit>(),
+      overview: context.read<PersonalDebtsRepository>().debtsOverview,
+    )..start(),
     child: const _PeopleView(),
   );
 }
@@ -43,46 +47,14 @@ class _PeopleView extends StatefulWidget {
 }
 
 class _PeopleViewState extends State<_PeopleView> {
-  /// หนี้แบบที่ 1 (0.4.3): my cards / PayLater wallets holding a debt.
-  List<CardSummary> _cards = const [];
+  /// The page's state, read while it builds.
+  DebtPeopleState get _state => context.read<DebtPeopleCubit>().state;
 
-  /// My open plans I owe (the hero's ผ่อนต่อเดือน).
-  List<DebtPlan> _plans = const [];
+  List<CardSummary> get _cards => _state.cards;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  List<DebtPlan> get _plans => _state.plans;
 
-  /// The page's one call (GET /debts/overview): plans, cards and the rules
-  /// of every row. The people come from the sync dataset.
-  Future<void> _load() async {
-    try {
-      final o = await context.read<PersonalDebtsRepository>().debtsOverview();
-      if (!mounted) return;
-      setState(() {
-        _plans = [
-          for (final p in o.plans)
-            if (p.iOwe && !p.plan.closed && p.plan.next != null) p,
-        ];
-        _cards = [
-          for (final c in o.cards)
-            if (c.owed > 0.005 || c.plans.isNotEmpty) c,
-        ];
-        _rules = {
-          for (final e in o.recurrings.entries)
-            e.key: [for (final r in e.value) Recurring.fromJson(r)],
-        };
-      });
-    } catch (_) {
-      // the people list still shows; cards come back on the next visit
-    }
-  }
-
-  /// The rules that touch a debt, by `card:id` / `plan:id` / `key:debtKey`
-  /// (mock DebtsMain: "rule จ่ายบิล ✓", "n rules ✓"), from the page's call.
-  Map<String, List<Recurring>> _rules = const {};
+  Map<String, List<Recurring>> get _rules => _state.rules;
 
   /// Groups closed with their head's ⌃ (open by default).
   final _folded = <String>{};
@@ -541,11 +513,9 @@ class _PeopleViewState extends State<_PeopleView> {
         topBar: AppTopBar(title: l.moreDebts, showBack: true),
         body: BlocBuilder<DebtPeopleCubit, DebtPeopleState>(
           builder: (context, s) => ListPageBody(
-            loading:
-                s.status == DebtLoadStatus.initial ||
-                s.status == DebtLoadStatus.loading,
-            error: s.error,
-            isEmpty: s.items.isEmpty,
+            loading: s.pageLoading,
+            error: s.pageError,
+            isEmpty: s.pageEmpty,
             onRetry: cubit.load,
             empty: s.isFiltered
                 ? EmptyView.compact(message: l.debtsNoMatch)

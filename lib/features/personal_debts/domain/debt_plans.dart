@@ -187,3 +187,13 @@ class CardSummary extends Equatable {
     recurringId,
   ];
 }
+
+/// GET /debts/overview, the debts page's one call (2026-12-03): the plans,
+/// the card bills, and the raw recurrings that touch each card / plan /
+/// person, keyed `card:<id>` | `plan:<id>` | `key:<debt key>`
+/// (Recurring.fromJson each).
+typedef DebtsOverview = ({
+  List<DebtPlan> plans,
+  List<CardSummary> cards,
+  Map<String, List<Map<String, dynamic>>> recurrings,
+});
