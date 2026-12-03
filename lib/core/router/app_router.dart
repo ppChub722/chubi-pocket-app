@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -124,7 +125,7 @@ GoRouter buildAppRouter(AuthCubit authCubit, {AppVersionCubit? versionCubit}) {
         branches: [
           for (final tab in ShellTab.values)
             StatefulShellBranch(
-              routes: _tabRoutes(tab),
+              routes: _keyedByLocation(_tabRoutes(tab)),
               observers: [QuickCreateRouteObserver(), PagePopObserver()],
             ),
         ],
@@ -148,6 +149,33 @@ GoRouter buildAppRouter(AuthCubit authCubit, {AppVersionCubit? versionCubit}) {
     ],
   );
 }
+
+/// A link from another tab `go`es to its page (openPage), and go_router keys
+/// a page by its route pattern (`/recurring/:id`): a tab still showing
+/// /recurring/A kept A's State for /recurring/B (owner 2026-12-03: every
+/// recurring opened the same one). Keyed by the real location, a new id is a
+/// new page that loads its own data.
+List<RouteBase> _keyedByLocation(List<RouteBase> routes) => [
+  for (final r in routes)
+    if (r is GoRoute)
+      GoRoute(
+        path: r.path,
+        name: r.name,
+        builder: r.builder == null
+            ? null
+            : (context, state) => KeyedSubtree(
+                key: ValueKey(state.matchedLocation),
+                child: r.builder!(context, state),
+              ),
+        pageBuilder: r.pageBuilder,
+        parentNavigatorKey: r.parentNavigatorKey,
+        redirect: r.redirect,
+        onExit: r.onExit,
+        routes: _keyedByLocation(r.routes),
+      )
+    else
+      r,
+];
 
 List<RouteBase> _tabRoutes(ShellTab tab) => switch (tab) {
   ShellTab.home => [
