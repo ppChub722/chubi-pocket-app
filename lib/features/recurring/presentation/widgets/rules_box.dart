@@ -30,9 +30,14 @@ class RulesBox extends StatefulWidget {
     this.empty,
     this.emptyHint,
     this.hideWhenEmpty = false,
+    this.leadingRows = const [],
     this.onChanged,
     super.key,
   });
+
+  /// Rows above the recurrings that count as theirs (a card page: its plans,
+  /// owner 2026-12-03 "มันคือช่องรายการประจำนั่นแหละ").
+  final List<Widget> leadingRows;
 
   /// Nothing at all until a recurring shows (the card page: no empty box).
   final bool hideWhenEmpty;
@@ -47,7 +52,7 @@ class RulesBox extends StatefulWidget {
   /// Shown under the header with none (a card plan: "จ่ายผ่านบิล").
   final Widget? empty;
 
-  /// The empty row's second line (default ยังไม่ตั้ง).
+  /// A line under the empty state's add row (none by default).
   final String? emptyHint;
 
   /// Back from + (a recurring may have been made): the page re-runs its one
@@ -80,6 +85,7 @@ class _RulesBoxState extends State<RulesBox> {
     final l = AppLocalizations.of(context)!;
     final list = widget.recurrings;
     final rows = [
+      ...widget.leadingRows,
       for (final r in list ?? const <Recurring>[])
         RecurringRow(
           key: ValueKey('rulesBox:${r.id}'),
@@ -93,24 +99,10 @@ class _RulesBoxState extends State<RulesBox> {
       addTooltip: widget.addLabel ?? l.rulesBoxAdd,
       onAdd: _add,
       rows: rows,
-      count: list?.length,
+      count: list == null ? null : rows.length,
       loaded: list != null,
-      empty:
-          widget.empty ??
-          SectionCard(
-            first: true,
-            children: [
-              PpForgeListRow(
-                key: const ValueKey('rulesBoxEmpty'),
-                leading: const PpForgeIcon(AppIcons.add),
-                title: widget.addLabel ?? l.rulesBoxAdd,
-                line2: ListRowLine(
-                  parts: [widget.emptyHint ?? l.rulesBoxEmpty],
-                ),
-                onTap: _add,
-              ),
-            ],
-          ),
+      empty: widget.empty,
+      emptyHint: widget.emptyHint,
     );
   }
 }

@@ -8379,13 +8379,77 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get debtCardFactSpending => 'Bill (no instalments)';
+  String get debtCardFactSpending => 'Spent';
 
   @override
-  String get debtCardFactInstalments => 'Instalments this month';
+  String get debtCardFactInstalments => 'Instalments';
 
   @override
   String get debtCardFactTotal => 'Total';
+
+  @override
+  String cardTodoPayBill(String date) {
+    return 'Pay the $date bill';
+  }
+
+  @override
+  String cardTodoDue(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'in $days days',
+      one: 'in 1 day',
+      zero: 'today',
+    );
+    return 'Due $date · $_temp0';
+  }
+
+  @override
+  String cardTodoOverdue(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return 'Due $date · $_temp0';
+  }
+
+  @override
+  String get cardPayFull => 'Pay in full';
+
+  @override
+  String get cardPayPart => 'Pay part';
+
+  @override
+  String get cardBillUnpaid => 'Unpaid';
+
+  @override
+  String get cardBillPaidUp => 'Paid';
+
+  @override
+  String get cardBillTotal => 'Bill total';
+
+  @override
+  String get cardBillLeft => 'Left to pay';
+
+  @override
+  String get cardNextTitle => 'Next bill (estimate)';
+
+  @override
+  String get cardNextSpent => 'Spent so far';
+
+  @override
+  String get cardNextInstalments => 'Instalments in this cycle';
+
+  @override
+  String get cardNextRecurring => 'Recurring still to come';
+
+  @override
+  String get cardNextEstimate => 'Estimated bill';
+
+  @override
+  String get cardSpendTitle => 'This cycle by category';
 
   @override
   String debtCardCut(String date) {

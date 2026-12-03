@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../categories/domain/category.dart' show CategoryRef;
 import '../../recurring/domain/recurrence_rule.dart' show parseYmd;
 import '../../recurring/domain/recurring_page.dart';
 import '../../transactions/domain/refs.dart';
@@ -140,10 +141,31 @@ class CardBill extends Equatable {
 }
 
 /// A card / PayLater wallet as a debt (`/card-summaries`).
+/// One category of a card cycle's spending (category null = none).
+class CardSpend extends Equatable {
+  const CardSpend({required this.amount, this.category});
+
+  factory CardSpend.fromJson(Map<String, dynamic> json) => CardSpend(
+    amount: (json['amount'] as num?)?.toDouble() ?? 0,
+    category: json['category'] is Map<String, dynamic>
+        ? CategoryRef.fromJson(json['category'] as Map<String, dynamic>)
+        : null,
+  );
+
+  final CategoryRef? category;
+  final double amount;
+
+  @override
+  List<Object?> get props => [category, amount];
+}
+
 class CardSummary extends Equatable {
   const CardSummary({
     required this.account,
     required this.bill,
+    this.current,
+    this.currentSpend = const [],
+    this.upcoming = 0,
     this.owed = 0,
     this.creditLimit,
     this.unbilled = 0,
@@ -156,6 +178,14 @@ class CardSummary extends Equatable {
     return CardSummary(
       account: AccountRef.fromJson(json['account'] as Map<String, dynamic>),
       bill: CardBill.fromJson(json['bill']),
+      current: json['current'] is Map
+          ? CardBill.fromJson(json['current'])
+          : null,
+      currentSpend: [
+        for (final s in (json['current_spend'] as List?) ?? const [])
+          if (s is Map<String, dynamic>) CardSpend.fromJson(s),
+      ],
+      upcoming: (json['upcoming'] as num?)?.toDouble() ?? 0,
       owed: (json['owed'] as num?)?.toDouble() ?? 0,
       creditLimit: (json['credit_limit'] as num?)?.toDouble(),
       unbilled: (json['unbilled'] as num?)?.toDouble() ?? 0,
@@ -168,10 +198,24 @@ class CardSummary extends Equatable {
   }
 
   final AccountRef account;
+
+  /// The last closed cycle.
   final CardBill bill;
+
+  /// The open cycle (owner 2026-12-03: the card page shows now): spent so far
+  /// + the installments due in it; its due date is the next bill's.
+  final CardBill? current;
+
+  /// The open cycle's spending by category, largest first.
+  final List<CardSpend> currentSpend;
+
+  /// Recurring rounds still to come from the card in the open cycle.
+  final double upcoming;
   final double owed;
   final double? creditLimit;
   final double unbilled;
+
+  /// Its plans with something left (a paid bill closes its installments).
   final List<DebtPlan> plans;
 
   /// The recurring item that pays its bill.
@@ -181,6 +225,9 @@ class CardSummary extends Equatable {
   List<Object?> get props => [
     account,
     bill,
+    current,
+    currentSpend,
+    upcoming,
     owed,
     unbilled,
     plans,

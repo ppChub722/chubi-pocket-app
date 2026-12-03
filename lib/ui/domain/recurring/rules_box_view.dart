@@ -16,6 +16,7 @@ class RulesBoxView extends StatelessWidget {
     this.count,
     this.loaded = false,
     this.empty,
+    this.emptyHint,
     this.error,
     this.onRetry,
     super.key,
@@ -29,7 +30,12 @@ class RulesBoxView extends StatelessWidget {
   /// null while loading.
   final int? count;
   final bool loaded;
+
+  /// Shown with no rows in place of the dashed add row.
   final Widget? empty;
+
+  /// A line under the dashed add row.
+  final String? emptyHint;
   final Object? error;
   final VoidCallback? onRetry;
 
@@ -43,20 +49,56 @@ class RulesBoxView extends StatelessWidget {
         title: title,
         count: count,
         leading: const PpForgeIcon(AppIcons.recurring),
+        // one add at a time (owner 2026-12-03): the header + with rows, the
+        // empty state's dashed add row without
         actions: [
-          ListHeaderAction.button(
-            AppIcons.add,
-            tooltip: addTooltip,
-            onTap: onAdd,
-          ),
+          if (rows.isNotEmpty)
+            ListHeaderAction.button(
+              AppIcons.add,
+              tooltip: addTooltip,
+              onTap: onAdd,
+            ),
         ],
       ),
       if (error != null && !loaded)
         ErrorView(error: error!, onRetry: onRetry)
       else if (loaded && rows.isEmpty)
-        ?empty
+        empty ?? _emptyAdd(context)
       else if (rows.isNotEmpty)
         SectionCard(first: true, children: rows),
     ],
   );
+
+  /// Nothing set: the dashed add row alone (owner 2026-12-03, like + เพิ่มกระเป๋า),
+  /// [emptyHint] under it.
+  Widget _emptyAdd(BuildContext context) {
+    final add = AddTile(
+      key: const ValueKey('rulesBoxEmpty'),
+      label: addTooltip,
+      onTap: onAdd,
+    );
+    final hint = emptyHint;
+    if (hint == null) return add;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        add,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PpForgeSpacing.xs,
+            PpForgeSpacing.sm,
+            PpForgeSpacing.xs,
+            0,
+          ),
+          child: Text(
+            hint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

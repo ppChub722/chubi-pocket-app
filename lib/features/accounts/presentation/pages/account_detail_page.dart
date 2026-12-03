@@ -26,7 +26,8 @@ import '../../../transactions/presentation/pages/transactions_list_page.dart';
 import '../../../transactions/presentation/tx_list_filters.dart';
 import '../../../transactions/presentation/widgets/quick_create_sheet.dart';
 import '../../../transactions/domain/refs.dart' show AccountRef;
-import '../../../personal_debts/domain/debt_plans.dart' show CardSummary;
+import '../../../personal_debts/domain/debt_plans.dart'
+    show CardBill, CardSpend, CardSummary;
 import '../../../recurring/domain/recurring.dart' show RecurringKind;
 import '../../../recurring/domain/rule_draft.dart';
 import '../../../recurring/domain/recurring_box.dart';
@@ -834,9 +835,17 @@ class _AccountDetailViewState extends State<_AccountDetailView>
   ) {
     final tabs = _tabs;
     final actions = _actionBar(l, a);
+    final todo = _cardTodo(l, a);
     return TabbedDetailBody<AccountDetailTab>(
       hero: _viewHero(l, a),
-      belowHero: [?actions],
+      belowHero: [
+        ?actions,
+        if (todo != null)
+          Padding(
+            padding: const EdgeInsets.only(top: PpForgeSpacing.md),
+            child: todo,
+          ),
+      ],
       compactBar: walletCompactHero(context, a),
       selected: _tab,
       onChanged: _goTab,
@@ -881,8 +890,14 @@ class _AccountDetailViewState extends State<_AccountDetailView>
         ),
         children: [
           for (final s in [
-            _overviewInfo(l, a),
+            // a card (owner 2026-12-03): its bills first, the card's facts
+            // under its recurrings (they barely change)
+            _cardBillSection(l),
+            _cardNextSection(l),
+            _cardSpendSection(l),
+            if (widget.card == null) _overviewInfo(l, a),
             _rulesBox(l, a),
+            if (widget.card != null) _overviewInfo(l, a),
             _savedInSection(l, a),
             _peopleStrip(l, a),
             _settingsSection(l, a),
@@ -924,8 +939,217 @@ class _AccountDetailViewState extends State<_AccountDetailView>
       ),
     ),
     newName: l.rulesNewNameWallet(a.name),
+    leadingRows: _cardPlanRows(l),
     onChanged: () => unawaited(_refresh()),
   );
+
+  /// A card's plans in its รายการประจำ (owner 2026-12-03: card installments
+  /// are its recurrings), as the debts page lists them.
+  List<Widget> _cardPlanRows(AppLocalizations l) {
+    final card = widget.card;
+    if (card == null) return const [];
+    final symbol = context.readUserCurrencySymbol;
+    return [
+      for (final p in card.plans)
+        PpForgeListRow(
+          key: ValueKey('cardPlan:${p.id}'),
+          leading: PpForgeAvatar(name: p.name, size: 36),
+          title: p.name,
+          line2: ListRowLine(
+            parts: [
+              l.debtsRowCardPlan(
+                p.plan.done,
+                p.plan.count,
+                moneyString(
+                  context,
+                  p.plan.toMark?.amount ?? 0,
+                  symbol: symbol,
+                ),
+                card.bill.cycleEnd.day,
+              ),
+            ],
+          ),
+          trailing: ListRowTrailing.value(
+            MoneyText(p.plan.leftTotal, tone: MoneyTone.expense),
+          ),
+          onTap: () => openPage(context, '/personal-debts/plans/${p.id}'),
+        ),
+    ];
+  }
+
+  String _short(DateTime d) => DateFormatter.short(
+    d,
+    locale: Localizations.localeOf(context).languageCode,
+  );
+
+  /// "ตัด 25/11 · ครบกำหนด 14/12"
+  String _cycleLine(AppLocalizations l, CardBill b) => [
+    l.debtCardCut(_short(b.cycleEnd)),
+    if (b.dueDate != null) l.debtCardDue(_short(b.dueDate!)),
+  ].join(' · ');
+
+  /// ต้องจัดการ (owner 2026-12-03): the last bill while it is not paid in
+  /// full — paid in full or in part from here.
+  Widget? _cardTodo(AppLocalizations l, Account a) {
+    final bill = widget.card?.bill;
+    if (bill == null || bill.left <= 0) return null;
+    final due = bill.dueDate;
+    String? when;
+    var late = false;
+    if (due != null) {
+      final days = DateUtils.dateOnly(
+        due,
+      ).difference(DateUtils.dateOnly(DateTime.now())).inDays;
+      late = days < 0;
+      when = late
+          ? l.cardTodoOverdue(_short(due), -days)
+          : l.cardTodoDue(_short(due), days);
+    }
+    Future<void> pay(double? amount) async {
+      final saved = await showQuickCreateSheet(
+        context,
+        toAccount: a,
+        type: TransactionType.transfer,
+        amount: amount,
+      );
+      if (saved && mounted) unawaited(_refresh());
+    }
+
+    return SectionCard(
+      key: const ValueKey('cardTodo'),
+      title: l.homeTodoTitle,
+      children: [
+        PpForgeListRow(
+          key: const ValueKey('cardTodoBill'),
+          leading: const PpForgeIcon(AppIcons.receipt),
+          title: l.cardTodoPayBill(_short(bill.cycleEnd)),
+          line2: when == null
+              ? null
+              : ListRowLine(
+                  lead: ListRowChip(
+                    when,
+                    tone: late ? Tone.danger : Tone.warning,
+                    bare: true,
+                  ),
+                ),
+          trailing: ListRowTrailing.value(
+            MoneyText(bill.left, tone: MoneyTone.expense),
+          ),
+        ),
+        ActionBar(
+          padding: const EdgeInsets.fromLTRB(
+            PpForgeSpacing.lg,
+            0,
+            PpForgeSpacing.lg,
+            PpForgeSpacing.md,
+          ),
+          actions: [
+            ActionBarItem(
+              label: l.cardPayFull,
+              icon: AppIcons.creditCard,
+              primary: true,
+              onPressed: () => unawaited(pay(bill.left)),
+            ),
+            ActionBarItem(
+              label: l.cardPayPart,
+              onPressed: () => unawaited(pay(null)),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// บิลล่าสุด: the last closed cycle — what it billed, what was paid, what
+  /// is left.
+  Widget? _cardBillSection(AppLocalizations l) {
+    final b = widget.card?.bill;
+    if (b == null || (b.total <= 0 && b.paid <= 0)) return null;
+    final symbol = context.readUserCurrencySymbol;
+    String money(num v) => moneyString(context, v, symbol: symbol);
+    final paidUp = b.left <= 0;
+    return SectionCard(
+      key: const ValueKey('cardLastBill'),
+      title: l.debtCardBill,
+      description: _cycleLine(l, b),
+      trailing: PpForgeChip(
+        label: paidUp ? l.cardBillPaidUp : l.cardBillUnpaid,
+        color: (paidUp ? Tone.success : Tone.warning).color(context),
+        selected: true,
+      ),
+      children: [
+        InfoRow(label: l.debtCardFactSpending, value: money(b.spending)),
+        InfoRow(label: l.debtCardFactInstalments, value: money(b.installments)),
+        InfoRow(label: l.cardBillTotal, value: money(b.total)),
+        InfoRow(label: l.debtCardPaid, value: money(b.paid)),
+        InfoRow(label: l.cardBillLeft, value: money(b.left)),
+      ],
+    );
+  }
+
+  /// บิลถัดไป (ประมาณ): the open cycle so far + its installments + the
+  /// card's recurrings still to come in it.
+  Widget? _cardNextSection(AppLocalizations l) {
+    final card = widget.card;
+    final c = card?.current;
+    if (card == null || c == null) return null;
+    final symbol = context.readUserCurrencySymbol;
+    String money(num v) => moneyString(context, v, symbol: symbol);
+    return SectionCard(
+      key: const ValueKey('cardNextBill'),
+      title: l.cardNextTitle,
+      description: _cycleLine(l, c),
+      children: [
+        InfoRow(label: l.cardNextSpent, value: money(c.spending)),
+        InfoRow(label: l.cardNextInstalments, value: money(c.installments)),
+        InfoRow(label: l.cardNextRecurring, value: money(card.upcoming)),
+        InfoRow(
+          label: l.cardNextEstimate,
+          value: money(c.total + card.upcoming),
+        ),
+      ],
+    );
+  }
+
+  /// ใช้จ่ายรอบนี้ตามหมวด: the open cycle's top categories; the header opens
+  /// the card's rows.
+  Widget? _cardSpendSection(AppLocalizations l) {
+    final card = widget.card;
+    final spend = card?.currentSpend ?? const <CardSpend>[];
+    if (card == null || spend.isEmpty) return null;
+    final total = spend.fold<double>(0, (s, x) => s + x.amount);
+    final accent = Theme.of(context).colorScheme.primary;
+    return SectionCard(
+      key: const ValueKey('cardSpend'),
+      title: l.cardSpendTitle,
+      trailing: Text(
+        l.debtPlanAll,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: accent),
+      ),
+      onHeaderTap: () => _goTab(AccountDetailTab.transactions),
+      children: [
+        for (final s in spend.take(4))
+          PpForgeListRow(
+            key: ValueKey('cardSpend:${s.category?.id ?? '-'}'),
+            leading: PpForgeIconCodeWidget(
+              iconCode: s.category?.iconCode,
+              size: 36,
+              fallbackIcon: s.category == null
+                  ? AppIcons.noCategory
+                  : AppIcons.category,
+              fallbackColor: accent,
+            ),
+            title: s.category?.name ?? l.homeUncategorized,
+            trailing: ListRowTrailing.value(MoneyText(s.amount)),
+            footer: ProgressRow(
+              value: total <= 0 ? 0 : (s.amount / total).clamp(0.0, 1.0),
+              height: 6,
+              color: accent,
+            ),
+          ),
+      ],
+    );
+  }
 
   Widget? _savedInSection(AppLocalizations l, Account a) {
     final buckets = a.savings?.buckets ?? const [];
@@ -1022,10 +1246,13 @@ class _AccountDetailViewState extends State<_AccountDetailView>
         if (m.isActive) m,
     ];
     // a card with a limit: the debts page's look (the limit left in a ring,
-    // this bill beside it, ตัด / ครบกำหนด top right)
+    // the open cycle beside it, its ตัด / ครบกำหนด top right — owner
+    // 2026-12-03: the hero shows now, the last bill lives in ภาพรวม)
     final ringed =
         a.isLiability && a.creditLimit != null && a.creditUsedPct != null;
     final card = widget.card;
+    final cycle = card?.current ?? card?.bill;
+    final cycleDue = card?.current?.dueDate ?? due;
     String money(num v) => moneyString(context, v, symbol: symbol);
     String short(DateTime d) => DateFormatter.short(d, locale: locale);
     final edit = _isOwner
@@ -1060,15 +1287,17 @@ class _AccountDetailViewState extends State<_AccountDetailView>
             maxLength: TextLimits.description,
             onEnterEdit: _enterOn(_descriptionFocus),
           ),
-          trailing: ringed && card != null
+          trailing: ringed && cycle != null
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     HeroInfoBox(
                       key: const ValueKey('cardCycle'),
                       icon: AppIcons.date,
-                      title: l.debtCardCut(short(card.bill.cycleEnd)),
-                      subtitle: due == null ? null : l.debtCardDue(short(due)),
+                      title: l.debtCardCut(short(cycle.cycleEnd)),
+                      subtitle: cycleDue == null
+                          ? null
+                          : l.debtCardDue(short(cycleDue)),
                     ),
                     if (edit != null) ...[
                       const SizedBox(width: PpForgeSpacing.sm),
@@ -1090,20 +1319,20 @@ class _AccountDetailViewState extends State<_AccountDetailView>
               target: l.debtCardRingOf(money(a.creditLimit!)),
             ),
             facts: [
-              if (card != null) ...[
+              if (cycle != null) ...[
                 HeroFact(
                   l.debtCardFactSpending,
-                  money(card.bill.spending),
+                  money(cycle.spending),
                   icon: AppIcons.receipt,
                 ),
                 HeroFact(
                   l.debtCardFactInstalments,
-                  money(card.bill.installments),
+                  money(cycle.installments),
                   icon: AppIcons.payLater,
                 ),
                 HeroFact(
                   l.debtCardFactTotal,
-                  money(card.bill.total),
+                  money(cycle.total),
                   icon: AppIcons.date,
                   color: Theme.of(context).extension<PpForgeColors>()!.expense,
                 ),

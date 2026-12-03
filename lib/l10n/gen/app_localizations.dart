@@ -14218,13 +14218,13 @@ abstract class AppLocalizations {
   /// No description provided for @debtCardFactSpending.
   ///
   /// In en, this message translates to:
-  /// **'Bill (no instalments)'**
+  /// **'Spent'**
   String get debtCardFactSpending;
 
   /// No description provided for @debtCardFactInstalments.
   ///
   /// In en, this message translates to:
-  /// **'Instalments this month'**
+  /// **'Instalments'**
   String get debtCardFactInstalments;
 
   /// No description provided for @debtCardFactTotal.
@@ -14232,6 +14232,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Total'**
   String get debtCardFactTotal;
+
+  /// No description provided for @cardTodoPayBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the {date} bill'**
+  String cardTodoPayBill(String date);
+
+  /// No description provided for @cardTodoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date} · {days, plural, =0{today} =1{in 1 day} other{in {days} days}}'**
+  String cardTodoDue(String date, int days);
+
+  /// No description provided for @cardTodoOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date} · {days, plural, =1{1 day late} other{{days} days late}}'**
+  String cardTodoOverdue(String date, int days);
+
+  /// No description provided for @cardPayFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay in full'**
+  String get cardPayFull;
+
+  /// No description provided for @cardPayPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay part'**
+  String get cardPayPart;
+
+  /// No description provided for @cardBillUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get cardBillUnpaid;
+
+  /// No description provided for @cardBillPaidUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get cardBillPaidUp;
+
+  /// No description provided for @cardBillTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill total'**
+  String get cardBillTotal;
+
+  /// No description provided for @cardBillLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to pay'**
+  String get cardBillLeft;
+
+  /// No description provided for @cardNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Next bill (estimate)'**
+  String get cardNextTitle;
+
+  /// No description provided for @cardNextSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent so far'**
+  String get cardNextSpent;
+
+  /// No description provided for @cardNextInstalments.
+  ///
+  /// In en, this message translates to:
+  /// **'Instalments in this cycle'**
+  String get cardNextInstalments;
+
+  /// No description provided for @cardNextRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring still to come'**
+  String get cardNextRecurring;
+
+  /// No description provided for @cardNextEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated bill'**
+  String get cardNextEstimate;
+
+  /// No description provided for @cardSpendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This cycle by category'**
+  String get cardSpendTitle;
 
   /// No description provided for @debtCardCut.
   ///

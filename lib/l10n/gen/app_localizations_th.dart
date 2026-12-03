@@ -8209,13 +8209,70 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get debtCardFactSpending => 'ยอดบิล (ไม่รวมผ่อน)';
+  String get debtCardFactSpending => 'ใช้จ่าย';
 
   @override
-  String get debtCardFactInstalments => 'ผ่อนเดือนนี้';
+  String get debtCardFactInstalments => 'ผ่อน';
 
   @override
-  String get debtCardFactTotal => 'รวมทั้งหมด';
+  String get debtCardFactTotal => 'รวม';
+
+  @override
+  String cardTodoPayBill(String date) {
+    return 'จ่ายบิล $date';
+  }
+
+  @override
+  String cardTodoDue(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'อีก $days วัน',
+      zero: 'วันนี้',
+    );
+    return 'ครบ $date · $_temp0';
+  }
+
+  @override
+  String cardTodoOverdue(String date, int days) {
+    return 'ครบ $date · เลยกำหนด $days วัน';
+  }
+
+  @override
+  String get cardPayFull => 'จ่ายเต็ม';
+
+  @override
+  String get cardPayPart => 'จ่ายบางส่วน';
+
+  @override
+  String get cardBillUnpaid => 'ค้างจ่าย';
+
+  @override
+  String get cardBillPaidUp => 'จ่ายครบแล้ว';
+
+  @override
+  String get cardBillTotal => 'รวมบิล';
+
+  @override
+  String get cardBillLeft => 'เหลือต้องจ่าย';
+
+  @override
+  String get cardNextTitle => 'บิลถัดไป (ประมาณ)';
+
+  @override
+  String get cardNextSpent => 'ใช้จ่ายถึงวันนี้';
+
+  @override
+  String get cardNextInstalments => 'ผ่อนที่จะครบในรอบ';
+
+  @override
+  String get cardNextRecurring => 'รายการประจำที่จะตัด';
+
+  @override
+  String get cardNextEstimate => 'ประมาณบิล';
+
+  @override
+  String get cardSpendTitle => 'ใช้จ่ายรอบนี้ตามหมวด';
 
   @override
   String debtCardCut(String date) {
