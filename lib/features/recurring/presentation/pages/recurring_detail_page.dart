@@ -53,7 +53,6 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
   /// Amounts changed in the tabs' waiting rows, by occurrence.
   final _rowAmounts = <String, double?>{};
   bool _busy = false;
-  bool _changed = false;
 
   // the hero's description (read only; ✎ edits it on /settings)
   final _description = TextEditingController();
@@ -234,7 +233,6 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
   void _onTab(_Tab t) => setState(() => _tab = t);
 
   void _applyItems(ItemWriteResult r) {
-    _changed = true;
     final applied = applyItemWrite(
       r,
       produced: _produced,
@@ -307,7 +305,6 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
     try {
       final d = await call();
       if (!mounted) return;
-      _changed = true;
       HapticFeedback.mediumImpact();
       _take(d);
     } on ApiException catch (e) {
@@ -336,35 +333,17 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
         ),
       );
     }
-    // View only: the recurring's own fields edit on /settings, a rule on
-    // its page (mock DetailNew).
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _leave();
-      },
-      child: AppPage(
-        topBar: AppTopBar(
-          title: d.recurring.name,
-          showBack: true,
-          onBack: _leave,
-        ),
-        body: BusyScope(
-          busy: _busy,
-          child: Builder(builder: (context) => _viewBody(context, l, d)),
-        ),
+    // View only: the recurring's own fields edit on /settings (mock
+    // DetailNew). Back is the plain one (no PopScope): opened alone in its
+    // tab from another page (a wallet's recurring box), the shell's back
+    // and its edge gesture take it to that page.
+    return AppPage(
+      topBar: AppTopBar(title: d.recurring.name, showBack: true),
+      body: BusyScope(
+        busy: _busy,
+        child: Builder(builder: (context) => _viewBody(context, l, d)),
       ),
     );
-  }
-
-  /// Back: pop with whether anything changed — or, opened alone in its tab
-  /// from another page (a wallet's recurring box), the shell's back to it.
-  void _leave() {
-    if (context.canPop()) {
-      context.pop(_changed);
-    } else {
-      leaveShellPage(context);
-    }
   }
 
   HeroStyle _style(Recurring r) {
