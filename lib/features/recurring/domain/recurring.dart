@@ -124,20 +124,28 @@ String recurringDebtSubToJson(DebtEntrySub s) =>
 
 /// The goal a saving rule saves into (null = ยังไม่จัดสรร).
 class SavingGoalRef extends Equatable {
-  const SavingGoalRef({required this.id, required this.name});
+  const SavingGoalRef({required this.id, required this.name, this.iconCode});
 
   static SavingGoalRef? tryParse(Object? json) => json is Map<String, dynamic>
       ? SavingGoalRef(
           id: json['id'] as String,
           name: (json['name'] as String?) ?? '',
+          iconCode: json['icon_code'] is Map<String, dynamic>
+              ? PpForgeIconCode.fromJson(
+                  json['icon_code'] as Map<String, dynamic>,
+                )
+              : null,
         )
       : null;
 
   final String id;
   final String name;
 
+  /// The goal's icon: a saving item with none of its own shows it.
+  final PpForgeIconCode? iconCode;
+
   @override
-  List<Object?> get props => [id, name];
+  List<Object?> get props => [id, name, iconCode];
 }
 
 class RecurringActions extends Equatable {

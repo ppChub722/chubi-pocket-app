@@ -46,18 +46,20 @@ extension RecurringKindIconDefault on RecurringKind {
 }
 
 /// What a recurring item shows: its own icon, else its category's, else its
-/// kind's.
+/// goal's (a saving one, 2026-12-03), else its kind's.
 PpForgeIconCode recurringIconCode({
   required RecurringKind kind,
   PpForgeIconCode? own,
   PpForgeIconCode? category,
-}) => (own ?? category).orDefault(kind.iconDefault);
+  PpForgeIconCode? goal,
+}) => (own ?? category ?? goal).orDefault(kind.iconDefault);
 
 extension RecurringShownIcon on Recurring {
   PpForgeIconCode get shownIconCode => recurringIconCode(
     kind: kind,
     own: iconCode,
     category: category?.iconCode,
+    goal: goal?.iconCode,
   );
 }
 

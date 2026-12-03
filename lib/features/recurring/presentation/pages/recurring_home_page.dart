@@ -544,9 +544,15 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
     final kind = rule?.kind ?? i.recurring?.kind;
     final own = i.recurring?.iconCode ?? rule?.iconCode;
     final category = rule?.category?.iconCode ?? i.category?.iconCode;
+    final goal = rule?.goal?.iconCode;
     return kind == null
-        ? own ?? category
-        : recurringIconCode(kind: kind, own: own, category: category);
+        ? own ?? category ?? goal
+        : recurringIconCode(
+            kind: kind,
+            own: own,
+            category: category,
+            goal: goal,
+          );
   }
 
   Widget _icon(RecurringItem i) =>
