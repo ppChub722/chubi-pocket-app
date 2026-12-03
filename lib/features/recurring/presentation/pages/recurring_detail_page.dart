@@ -341,13 +341,13 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) context.pop(_changed);
+        if (!didPop) _leave();
       },
       child: AppPage(
         topBar: AppTopBar(
           title: d.recurring.name,
           showBack: true,
-          onBack: () => context.pop(_changed),
+          onBack: _leave,
         ),
         body: BusyScope(
           busy: _busy,
@@ -355,6 +355,16 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
         ),
       ),
     );
+  }
+
+  /// Back: pop with whether anything changed — or, opened alone in its tab
+  /// from another page (a wallet's recurring box), the shell's back to it.
+  void _leave() {
+    if (context.canPop()) {
+      context.pop(_changed);
+    } else {
+      leaveShellPage(context);
+    }
   }
 
   HeroStyle _style(Recurring r) {
