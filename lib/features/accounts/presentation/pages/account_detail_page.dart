@@ -943,7 +943,6 @@ class _AccountDetailViewState extends State<_AccountDetailView>
       ),
     ),
     newName: l.rulesNewNameWallet(a.name),
-    leadingRows: _cardPlanRows(l),
     onChanged: () => unawaited(_refresh()),
   );
 
@@ -977,44 +976,6 @@ class _AccountDetailViewState extends State<_AccountDetailView>
       ),
     );
     if (mounted) unawaited(_refresh());
-  }
-
-  /// A card's plans in its รายการประจำ (owner 2026-12-03: card installments
-  /// are its recurrings), as the debts page lists them.
-  List<Widget> _cardPlanRows(AppLocalizations l) {
-    final card = widget.card;
-    if (card == null) return const [];
-    final symbol = context.readUserCurrencySymbol;
-    final from = card.bill.cycleStart ?? card.bill.cycleEnd;
-    return [
-      for (final p in card.plans)
-        PpForgeListRow(
-          key: ValueKey('cardPlan:${p.id}'),
-          leading: PpForgeAvatar(name: p.name, size: 36),
-          title: p.name,
-          line2: ListRowLine(
-            parts: [
-              l.debtsRowCardPlan(
-                p.plan.count - p.plan.roundsFrom(from).length,
-                p.plan.count,
-                moneyString(
-                  context,
-                  p.plan.roundsFrom(from).firstOrNull?.amount ?? 0,
-                  symbol: symbol,
-                ),
-                card.bill.cycleEnd.day,
-              ),
-            ],
-          ),
-          trailing: ListRowTrailing.value(
-            MoneyText(
-              p.plan.roundsFrom(from).fold<double>(0, (s, x) => s + x.amount),
-              tone: MoneyTone.expense,
-            ),
-          ),
-          onTap: () => openPage(context, '/recurring/${p.id}'),
-        ),
-    ];
   }
 
   String _short(DateTime d) => DateFormatter.short(
