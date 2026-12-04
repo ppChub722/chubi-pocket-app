@@ -7756,6 +7756,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recurringCounterpartyInstitution => 'สถาบันการเงิน';
 
   @override
+  String get recurringCounterpartyCard => 'บัตรเครดิต / PayLater';
+
+  @override
   String get recurringSourcePaidBy => 'คนจ่ายแทน';
 
   @override
@@ -7835,8 +7838,9 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get recurringPlanOnCardNote =>
-      'ไม่ต้องบันทึกจ่ายแยก จ่ายรวมกับใบแจ้งยอดบัตรด้วยปุ่ม \"ชำระบัตร\"';
+  String recurringPlanPaysViaBill(String card) {
+    return 'จ่ายผ่านบิล $card';
+  }
 
   @override
   String get recurringPlanBilled => 'เรียกเก็บแล้ว';

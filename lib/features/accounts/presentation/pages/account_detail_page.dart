@@ -29,6 +29,7 @@ import '../../../transactions/domain/refs.dart' show AccountRef;
 import '../../../personal_debts/domain/debt_plans.dart'
     show CardBill, CardSpend, CardSummary;
 import '../../../recurring/domain/recurring.dart' show RecurringKind;
+import '../../../personal_debts/domain/debt_direction.dart';
 import '../../../recurring/domain/rule_draft.dart';
 import '../../../recurring/domain/recurring_box.dart';
 import '../../../recurring/presentation/pages/rule_page.dart'
@@ -958,14 +959,19 @@ class _AccountDetailViewState extends State<_AccountDetailView>
         fromPage: RuleFromPage(
           newName: l.debtCardNewPlan,
           trackingType: 'installment',
-          preset: RuleDraft.blank(RecurringKind.expense, start: first).copyWith(
-            account: AccountRef(
+          // a repayment to this card (2026-12-04: "การผ่อนบัตร มันก็คือ
+          // recurring จ่ายหนี้"), its rounds on the statement day
+          preset: RuleDraft.blank(RecurringKind.debt, start: first).copyWith(
+            card: AccountRef(
               id: a.id,
               name: a.name,
               iconCode: a.iconCode,
               type: a.type,
             ),
-            plan: RecurringPlanDraft(start: first),
+            direction: DebtEntryDirection.received,
+            plan: RecurringPlanDraft(
+              start: onStatementDay(first, a.statementDate),
+            ),
           ),
         ),
       ),

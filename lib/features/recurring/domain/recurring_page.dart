@@ -9,13 +9,15 @@ import 'recurrence_rule.dart';
 import 'recurring.dart';
 
 /// A debt item's counterparty, page-ready (BE `Counterparty`): a person (a
-/// contact or a typed name) or an institution; [key] opens its debt page.
+/// contact or a typed name), an institution, or a card (a card installment,
+/// 2026-12-04; [key] empty); [key] opens its debt page.
 class RecurringCounterparty extends Equatable {
   const RecurringCounterparty({
     required this.key,
     required this.name,
     this.institution,
     this.person,
+    this.account,
     this.net = 0,
   });
 
@@ -27,6 +29,9 @@ class RecurringCounterparty extends Equatable {
       name: (json['name'] as String?) ?? '',
       institution: InstitutionRef.tryParse(json['institution']),
       person: p is Map<String, dynamic> ? EmbeddedPerson.fromJson(p) : null,
+      account: json['kind'] == 'card' && json['account'] is Map<String, dynamic>
+          ? AccountRef.fromJson(json['account'] as Map<String, dynamic>)
+          : null,
       net: (json['net'] as num?)?.toDouble() ?? 0,
     );
   }
@@ -35,6 +40,9 @@ class RecurringCounterparty extends Equatable {
   final String name;
   final InstitutionRef? institution;
   final EmbeddedPerson? person;
+
+  /// A card installment's card (the creditor).
+  final AccountRef? account;
 
   /// Its balance now (> 0 = they owe me).
   final double net;
@@ -48,7 +56,7 @@ class RecurringCounterparty extends Equatable {
   String get debtPath => '/personal-debts/people/${Uri.encodeComponent(key)}';
 
   @override
-  List<Object?> get props => [key, name, institution, person, net];
+  List<Object?> get props => [key, name, institution, person, account, net];
 }
 
 class RecurringLineActions extends Equatable {
@@ -487,11 +495,11 @@ class RecurringPlan extends Equatable {
   /// Who it is owed to: the card, the institution or the person.
   final String? creditorName;
 
-  /// ผ่อนผ่านบัตร: paid with the card's statement, no line.
+  /// ผ่อนผ่านบัตร: a repayment to the card, its rounds in the card's bill.
   bool get onCard => cardAccountId != null;
 
   /// The round as a rule: monthly on the first installment's day, [count]
-  /// times (a card plan has no line to read one from).
+  /// times.
   RecurrenceRule get rule => RecurrenceRule(
     freq: RecurrenceFreq.monthly,
     start: start,

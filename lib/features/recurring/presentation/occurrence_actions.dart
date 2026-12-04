@@ -401,7 +401,7 @@ Future<void> openOccurrenceSheet(
           ),
     // หนี้ fills with an entry of its person, not a transaction.
     chips: [
-      if (debt && item.bySlot)
+      if (debt && item.bySlot && card == null)
         EntrySheetChip(
           label: l.debtLinkExistingLabel,
           icon: AppIcons.link,

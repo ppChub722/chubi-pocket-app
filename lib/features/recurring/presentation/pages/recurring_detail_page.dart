@@ -335,7 +335,13 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
         ?_notice(l, r),
         ?_focusCard(l, r),
         if (d.page?.plan case final plan?)
-          RecurringPlanSection(plan: plan, onTable: _openPlanTable),
+          RecurringPlanSection(
+            plan: plan,
+            onTable: _openPlanTable,
+            onCard: plan.cardAccountId == null
+                ? null
+                : () => openPage(context, '/accounts/${plan.cardAccountId}'),
+          ),
       ],
       tabs: [
         PpForgeTab(
@@ -460,12 +466,9 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
 
   /// The hero's last row: the next occurrence; a tap edits it.
   Widget? _heroNext(AppLocalizations l, Recurring r) {
-    // A plan's next installment, with principal / interest (a card plan
-    // has no rounds of its own: it is billed on the card).
+    // A plan's next installment, with principal / interest.
     final plan = _detail?.page?.plan;
-    if (plan != null &&
-        plan.next != null &&
-        (plan.onCard || _nextItem == null)) {
+    if (plan != null && plan.next != null && _nextItem == null) {
       final i = plan.next!;
       final symbol = context.readUserCurrencySymbol;
       return HeroNextOccurrence(
@@ -745,7 +748,7 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
     final last = plan.lastDate;
     return [
       tile(
-        plan.onCard ? l.recurringPlanBilled : l.fpRecurringStatPaid,
+        l.fpRecurringStatPaid,
         moneyString(context, plan.paidTotal, symbol: symbol),
       ),
       tile(

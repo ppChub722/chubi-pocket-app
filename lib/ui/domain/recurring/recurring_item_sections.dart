@@ -13,17 +13,22 @@ import '../../../features/recurring/domain/recurring_page.dart';
 enum LineMenu { edit, pause, resume, archive, restore, delete }
 
 /// A debt item's plan on its page (paid / left / the last one are the
-/// hero's tiles): เงินต้นคงเหลือ / ดอกที่ยังต้องจ่าย, the on-card note, and
-/// ตารางงวด (tap an installment = แก้งวดนี้ / tick it).
+/// hero's tiles): เงินต้นคงเหลือ / ดอกที่ยังต้องจ่าย, a card installment's
+/// "จ่ายผ่านบิล (card) ›" row, and ตารางงวด (tap an installment = แก้งวดนี้ /
+/// tick it).
 class RecurringPlanSection extends StatelessWidget {
   const RecurringPlanSection({
     required this.plan,
     required this.onTable,
+    this.onCard,
     super.key,
   });
 
   final RecurringPlan plan;
   final VoidCallback onTable;
+
+  /// Opens the card's page (a card installment: its rounds are in its bill).
+  final VoidCallback? onCard;
 
   @override
   Widget build(BuildContext context) {
@@ -68,15 +73,17 @@ class RecurringPlanSection extends StatelessWidget {
                     tile(l.recurringPlanLeftInterest, money(plan.leftInterest)),
                   ],
                 ),
-              if (plan.hasInterest && plan.onCard)
-                const SizedBox(height: PpForgeSpacing.sm),
-              if (plan.onCard)
-                PpForgeMessage(message: l.recurringPlanOnCardNote),
-              if (plan.hasInterest || plan.onCard)
-                const SizedBox(height: PpForgeSpacing.sm),
+              if (plan.hasInterest) const SizedBox(height: PpForgeSpacing.sm),
             ],
           ),
         ),
+        if (plan.onCard)
+          PpForgeDetailRow(
+            key: const ValueKey('planPaysViaBill'),
+            label: l.recurringPlanPaysViaBill(plan.creditorName ?? ''),
+            showChevron: true,
+            onTap: onCard,
+          ),
         PpForgeDetailRow(
           key: const ValueKey('planTableRow'),
           label: l.recurringPlanTable,

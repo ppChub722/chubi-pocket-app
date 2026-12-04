@@ -7926,6 +7926,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringCounterpartyInstitution => 'Institution';
 
   @override
+  String get recurringCounterpartyCard => 'Credit card / PayLater';
+
+  @override
   String get recurringSourcePaidBy => 'Paid by someone';
 
   @override
@@ -8005,8 +8008,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recurringPlanOnCardNote =>
-      'No separate payment: it\'s paid with the card statement (\"Pay card\")';
+  String recurringPlanPaysViaBill(String card) {
+    return 'Paid via the $card bill';
+  }
 
   @override
   String get recurringPlanBilled => 'Billed';

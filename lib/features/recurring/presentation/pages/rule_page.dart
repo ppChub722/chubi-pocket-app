@@ -44,6 +44,7 @@ import '../../domain/recurring_item.dart' show RecurringDetail;
 import '../../domain/recurring_page.dart';
 import '../../domain/rule_draft.dart';
 import '../cubit/recurring_directory_cubit.dart';
+import '../recurring_draft.dart' show RecurringPlanDraft;
 import '../widgets/recurring_plan_form.dart';
 import 'recurring_form_page.dart' show RecurringFormPreset, ruleMonthly;
 
@@ -268,7 +269,9 @@ class _RulePageState extends State<RulePage>
       RecurringKind.saving => 'saving',
       RecurringKind.income => 'income',
       RecurringKind.debt =>
-        d.plan != null || d.institution != null ? 'installment' : 'person_debt',
+        d.plan != null || d.institution != null || d.card != null
+            ? 'installment'
+            : 'person_debt',
       RecurringKind.transfer =>
         d.toAccount?.type.isCredit ?? false ? 'credit_card' : 'other',
       RecurringKind.expense =>
@@ -485,16 +488,31 @@ class _RulePageState extends State<RulePage>
 
   Future<void> _pickCounterparty() async {
     final l = AppLocalizations.of(context)!;
-    final institution = await showChoiceDialog<bool>(
+    final kind = await showChoiceDialog<_Creditor>(
       context,
       title: l.recurringCounterpartyLabel,
       choices: [
-        DialogChoice(value: false, label: l.recurringCounterpartyPerson),
-        DialogChoice(value: true, label: l.recurringCounterpartyInstitution),
+        DialogChoice(
+          value: _Creditor.person,
+          label: l.recurringCounterpartyPerson,
+        ),
+        DialogChoice(
+          value: _Creditor.institution,
+          label: l.recurringCounterpartyInstitution,
+        ),
+        if (!w.debtRecord)
+          DialogChoice(
+            value: _Creditor.card,
+            label: l.recurringCounterpartyCard,
+          ),
       ],
     );
-    if (!mounted || institution == null) return;
-    if (!institution) {
+    if (!mounted || kind == null) return;
+    if (kind == _Creditor.card) {
+      await _pickCard();
+      return;
+    }
+    if (kind == _Creditor.person) {
       final p = w.person;
       final picked = await showDebtPersonPicker(
         context,
@@ -507,7 +525,13 @@ class _RulePageState extends State<RulePage>
       );
       if (picked == null || !mounted) return;
       setState(() => _personMissing = false);
-      _change(w.copyWith(person: picked.person, clearInstitution: true));
+      _change(
+        w.copyWith(
+          person: picked.person,
+          clearInstitution: true,
+          clearCard: true,
+        ),
+      );
       return;
     }
     final picked = await InstitutionPicker.one(
@@ -516,7 +540,44 @@ class _RulePageState extends State<RulePage>
     );
     if (picked == null || !mounted) return;
     setState(() => _personMissing = false);
-    _change(w.copyWith(institution: picked, clearPerson: true, ask: false));
+    _change(
+      w.copyWith(
+        institution: picked,
+        clearPerson: true,
+        clearCard: true,
+        ask: false,
+      ),
+    );
+  }
+
+  /// A card installment (owner 2026-12-04: "การผ่อนบัตร มันก็คือ recurring
+  /// จ่ายหนี้"): a repayment to a card / PayLater wallet, always a plan, its
+  /// rounds on the card's statement day.
+  Future<void> _pickCard() async {
+    final cards = [
+      for (final a in context.read<AccountsCubit>().state.accounts)
+        if (a.type.isCredit) a,
+    ];
+    final r = await AccountPicker.one(
+      context,
+      selectedId: w.card?.id,
+      accounts: cards,
+    );
+    if (!mounted || r is! AccountPicked) return;
+    setState(() => _personMissing = false);
+    final plan = w.plan ?? RecurringPlanDraft(start: today());
+    _change(
+      w.copyWith(
+        card: _accountRef(r.account),
+        clearPerson: true,
+        clearInstitution: true,
+        direction: DebtEntryDirection.received,
+        ask: false,
+        plan: plan.copyWith(
+          start: onStatementDay(plan.start, r.account.statementDate),
+        ),
+      ),
+    );
   }
 
   Future<void> _pickPaidBy() async {
@@ -580,7 +641,8 @@ class _RulePageState extends State<RulePage>
     final personOk =
         w.type != RecurringKind.debt ||
         w.person != null ||
-        w.institution != null;
+        w.institution != null ||
+        w.card != null;
     final planOk = w.plan == null || !w.canPlan || w.plan!.ok;
     final amountOk =
         planOk &&
@@ -717,12 +779,24 @@ class _RulePageState extends State<RulePage>
             if (d.canPlan) ...[
               RecurringPlanForm(
                 plan: d.plan,
+                // a card's rounds fall on its statement day
+                lockDay: d.card == null
+                    ? null
+                    : context
+                          .watch<AccountsCubit>()
+                          .byId(d.card!.id)
+                          ?.statementDate,
+                // a card installment is always a plan
+                required: d.card != null,
                 onChanged: (p) => _change(
                   p == null ? d.copyWith(clearPlan: true) : d.copyWith(plan: p),
                 ),
               ),
               // a new loan: where its money came in (none = bought on credit)
-              if (_isCreate && d.type == RecurringKind.debt && d.plan != null)
+              if (_isCreate &&
+                  d.type == RecurringKind.debt &&
+                  d.card == null &&
+                  d.plan != null)
                 InfoBox(
                   rows: [
                     InfoRow(
@@ -1104,30 +1178,41 @@ class _RulePageState extends State<RulePage>
       case RecurringKind.debt:
         final p = d.person;
         final inst = d.institution;
-        final person = PickCard(
-          key: const ValueKey('rulePerson'),
-          label: l.ruleCounterparty,
-          value: inst?.name ?? p?.name,
-          placeholder: l.debtPickPerson,
-          dense: true,
-          editable: true,
-          accent: Theme.of(context).colorScheme.primary,
-          errorText: _personMissing ? l.rulePersonRequired : null,
-          leading: inst != null
-              ? InstitutionMark(
-                  name: inst.name,
-                  iconCode: inst.iconCode,
-                  size: 32,
-                )
-              : p == null
-              ? const PickCardEmptyIcon(AppIcons.contact, size: 32)
-              : PersonMark(
-                  level: debtPersonLevel(p),
-                  avatar: p.avatar,
-                  size: 32,
-                ),
-          onTap: _pickCounterparty,
-        );
+        final card = d.card;
+        final person = card != null
+            ? WalletPickCard(
+                key: const ValueKey('rulePerson'),
+                account: accounts.byId(card.id) ?? card.toAccount(),
+                label: l.ruleCounterparty,
+                placeholder: l.debtPickPerson,
+                dense: true,
+                editable: true,
+                onTap: _pickCounterparty,
+              )
+            : PickCard(
+                key: const ValueKey('rulePerson'),
+                label: l.ruleCounterparty,
+                value: inst?.name ?? p?.name,
+                placeholder: l.debtPickPerson,
+                dense: true,
+                editable: true,
+                accent: Theme.of(context).colorScheme.primary,
+                errorText: _personMissing ? l.rulePersonRequired : null,
+                leading: inst != null
+                    ? InstitutionMark(
+                        name: inst.name,
+                        iconCode: inst.iconCode,
+                        size: 32,
+                      )
+                    : p == null
+                    ? const PickCardEmptyIcon(AppIcons.contact, size: 32)
+                    : PersonMark(
+                        level: debtPersonLevel(p),
+                        avatar: p.avatar,
+                        size: 32,
+                      ),
+                onTap: _pickCounterparty,
+              );
         // the money's way: paid (they owe me) = me → them on a payback
         final out = d.debtRecord
             ? d.direction == DebtEntryDirection.paid
@@ -1140,13 +1225,16 @@ class _RulePageState extends State<RulePage>
                   from: out ? w : person,
                   to: out ? person : w,
                   swapTooltip: l.quickSwap,
-                  onSwap: () => _change(
-                    d.copyWith(
-                      direction: d.direction == DebtEntryDirection.paid
-                          ? DebtEntryDirection.received
-                          : DebtEntryDirection.paid,
-                    ),
-                  ),
+                  // a card: always me → the card
+                  onSwap: card != null
+                      ? null
+                      : () => _change(
+                          d.copyWith(
+                            direction: d.direction == DebtEntryDirection.paid
+                                ? DebtEntryDirection.received
+                                : DebtEntryDirection.paid,
+                          ),
+                        ),
                 )
               : person,
         );
@@ -1357,6 +1445,9 @@ class _RulePageState extends State<RulePage>
 
 /// The typing bursts of this page (one undo step each).
 enum _Own { name, description, note, amount }
+
+/// Who a debt rule is with.
+enum _Creditor { person, institution, card }
 
 /// The whole page as one value: the recurring's template ([rule]) and its
 /// own fields; undo steps and the dirty check run on it.

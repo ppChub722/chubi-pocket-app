@@ -11,23 +11,32 @@ import '../../data/recurring_repository.dart';
 import '../../domain/recurrence_rule.dart';
 import '../../domain/recurring.dart';
 import '../../domain/recurring_page.dart';
+import '../../domain/rule_draft.dart' show onStatementDay;
 import '../recurring_draft.dart';
 
 /// The recurring form's ผ่อน section (2026-12-04: debt plans merged into
 /// recurrings): on / off, principal, count, first installment, interest (none
 /// / flat / reducing / fixed); then the BE's preview (ค่างวด / ดอกรวม / จ่าย
-/// รวม) and the table ("ตารางงวด"). A card plan's card is the line's wallet.
-/// The controllers live here.
+/// รวม) and the table ("ตารางงวด"). A card installment's rounds fall on the
+/// card's statement day ([lockDay]). The controllers live here.
 class RecurringPlanForm extends StatefulWidget {
   const RecurringPlanForm({
     required this.plan,
     required this.onChanged,
+    this.lockDay,
+    this.required = false,
     super.key,
   });
 
   /// Null = no plan.
   final RecurringPlanDraft? plan;
   final ValueChanged<RecurringPlanDraft?> onChanged;
+
+  /// A card's statement day: the first installment snaps to it.
+  final int? lockDay;
+
+  /// Always a plan (a card installment): no on / off switch.
+  final bool required;
 
   @override
   State<RecurringPlanForm> createState() => _RecurringPlanFormState();
@@ -127,7 +136,7 @@ class _RecurringPlanFormState extends State<RecurringPlanForm> {
       last: DateTime(now.year + 5, 12, 31),
     );
     if (!mounted || picked is! PpForgeDatePicked) return;
-    _edit(_plan.copyWith(start: picked.date));
+    _edit(_plan.copyWith(start: onStatementDay(picked.date, widget.lockDay)));
   }
 
   String _methodLabel(AppLocalizations l, PlanInterestMethod m) => switch (m) {
@@ -152,14 +161,16 @@ class _RecurringPlanFormState extends State<RecurringPlanForm> {
       key: const ValueKey('planSection'),
       title: l.recurringPlanSection,
       children: [
-        SettingToggleRow(
-          key: const ValueKey('planToggle'),
-          label: l.recurringPlanToggle,
-          value: p != null,
-          submits: false,
-          onChanged: (on) =>
-              widget.onChanged(on ? RecurringPlanDraft(start: today()) : null),
-        ),
+        if (!widget.required)
+          SettingToggleRow(
+            key: const ValueKey('planToggle'),
+            label: l.recurringPlanToggle,
+            value: p != null,
+            submits: false,
+            onChanged: (on) => widget.onChanged(
+              on ? RecurringPlanDraft(start: today()) : null,
+            ),
+          ),
         if (p != null) ...[
           DetailTextField(
             key: const ValueKey('planPrincipal'),

@@ -13417,6 +13417,12 @@ abstract class AppLocalizations {
   /// **'Institution'**
   String get recurringCounterpartyInstitution;
 
+  /// No description provided for @recurringCounterpartyCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit card / PayLater'**
+  String get recurringCounterpartyCard;
+
   /// No description provided for @recurringSourcePaidBy.
   ///
   /// In en, this message translates to:
@@ -13567,11 +13573,11 @@ abstract class AppLocalizations {
   /// **'Next installment ({n}/{total}) | {due}'**
   String recurringPlanNext(int n, int total, String due);
 
-  /// No description provided for @recurringPlanOnCardNote.
+  /// No description provided for @recurringPlanPaysViaBill.
   ///
   /// In en, this message translates to:
-  /// **'No separate payment: it\'s paid with the card statement (\"Pay card\")'**
-  String get recurringPlanOnCardNote;
+  /// **'Paid via the {card} bill'**
+  String recurringPlanPaysViaBill(String card);
 
   /// No description provided for @recurringPlanBilled.
   ///

@@ -237,7 +237,9 @@ void confirmOccurrenceRow(
   required ValueChanged<ItemWriteResult> onChanged,
   required VoidCallback onOpen,
 }) {
-  if (!canSettleSelected(i)) {
+  // a card installment round with no wallet: the sheet asks which one pays
+  if (!canSettleSelected(i) ||
+      (i.isDebt && i.toAccount != null && i.account == null)) {
     onOpen();
     return;
   }
