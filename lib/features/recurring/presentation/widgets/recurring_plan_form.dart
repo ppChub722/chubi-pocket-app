@@ -7,17 +7,17 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../core/utils/user_currency.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
-import '../../../accounts/presentation/widgets/account_picker.dart';
 import '../../data/recurring_repository.dart';
 import '../../domain/recurrence_rule.dart';
 import '../../domain/recurring.dart';
 import '../../domain/recurring_page.dart';
 import '../recurring_draft.dart';
 
-/// The หนี้ item form's plan section (0.4.3): มีแผนผ่อน on / off, principal,
-/// count, first installment, interest (none / flat / reducing / fixed /
-/// manual), ผ่อนผ่านบัตร with its card; then the BE's preview (ค่างวด / ดอก
-/// รวม / จ่ายรวม) and the table ("ตารางงวด"). The controllers live here.
+/// The recurring form's ผ่อน section (2026-12-04: debt plans merged into
+/// recurrings): on / off, principal, count, first installment, interest (none
+/// / flat / reducing / fixed); then the BE's preview (ค่างวด / ดอกรวม / จ่าย
+/// รวม) and the table ("ตารางงวด"). A card plan's card is the line's wallet.
+/// The controllers live here.
 class RecurringPlanForm extends StatefulWidget {
   const RecurringPlanForm({
     required this.plan,
@@ -130,21 +130,6 @@ class _RecurringPlanFormState extends State<RecurringPlanForm> {
     _edit(_plan.copyWith(start: picked.date));
   }
 
-  Future<void> _pickCard() async {
-    final r = await AccountPicker.one(
-      context,
-      selectedId: _plan.cardAccountId,
-      allowNone: true,
-    );
-    if (!mounted || r == null) return;
-    _edit(switch (r) {
-      AccountPicked(:final account) => _plan.copyWith(
-        cardAccountId: account.id,
-      ),
-      _ => _plan.copyWith(clearCard: true),
-    });
-  }
-
   String _methodLabel(AppLocalizations l, PlanInterestMethod m) => switch (m) {
     PlanInterestMethod.none => l.recurringPlanMethodNone,
     PlanInterestMethod.flat => l.recurringPlanMethodFlat,
@@ -208,7 +193,8 @@ class _RecurringPlanFormState extends State<RecurringPlanForm> {
             onSelected: (m) => _edit(p.copyWith(method: m)),
             options: [
               for (final m in PlanInterestMethod.values)
-                SheetOption(value: m, label: _methodLabel(l, m)),
+                if (m != PlanInterestMethod.manual)
+                  SheetOption(value: m, label: _methodLabel(l, m)),
             ],
           ),
           if (p.method == PlanInterestMethod.flat ||
@@ -235,15 +221,6 @@ class _RecurringPlanFormState extends State<RecurringPlanForm> {
               ),
               onChanged: (v) => _edit(p.copyWith(installmentAmount: v)),
             ),
-          SettingToggleRow(
-            key: const ValueKey('planOnCard'),
-            label: l.recurringPlanOnCard,
-            caption: p.onCard ? l.recurringPlanOnCardNote : null,
-            value: p.onCard,
-            submits: false,
-            onChanged: (on) =>
-                on ? _pickCard() : _edit(p.copyWith(clearCard: true)),
-          ),
           if (_previewing && rows == null)
             const ListRowSkeleton()
           else if (_previewError != null)

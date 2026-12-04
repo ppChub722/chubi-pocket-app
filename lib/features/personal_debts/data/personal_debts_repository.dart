@@ -290,11 +290,6 @@ class PersonalDebtsRepository {
     }
   }
 
-  Future<DebtPlan> plan(String id) => _call(() async {
-    final res = await _client.dio.get<Map<String, dynamic>>('/debt-plans/$id');
-    return DebtPlan.tryParse(res.data)!;
-  });
-
   /// GET /debts/overview, the debts page's one call (2026-12-03): the plans,
   /// the card bills, and the raw recurrings that touch each card / plan /
   /// person, keyed `card:<id>` | `plan:<id>` | `key:<debt key>`
@@ -323,71 +318,6 @@ class PersonalDebtsRepository {
     );
   });
 
-  /// The plan page's one call (2026-12-03): the plan and its raw
-  /// `recurring_box` (RecurringBox.fromJson: the rules paying it + their due
-  /// rounds).
-  Future<(DebtPlan, Map<String, dynamic>?)> planPage(String id) =>
-      _call(() async {
-        final res = await _client.dio.get<Map<String, dynamic>>(
-          '/debt-plans/$id',
-          queryParameters: const {'include': 'boxes'},
-        );
-        return (
-          DebtPlan.tryParse(res.data)!,
-          res.data?['recurring_box'] as Map<String, dynamic>?,
-        );
-      });
-
-  /// POST /debt-plans (the BE DebtPlanInput as a map).
-  Future<DebtPlan> createPlan(Map<String, dynamic> body) => _call(() async {
-    final res = await _client.dio.post<Map<String, dynamic>>(
-      '/debt-plans',
-      data: body,
-    );
-    return DebtPlan.tryParse(res.data)!;
-  });
-
-  /// จ่ายงวดนี้: the principal back + its interest (ดอกเบี้ย) from [accountId].
-  Future<DebtPlan> payInstallment(String id, {int? seq, String? accountId}) =>
-      _call(() async {
-        final res = await _client.dio.post<Map<String, dynamic>>(
-          '/debt-plans/$id/pay',
-          data: {'seq': ?seq, 'account_id': ?accountId},
-        );
-        return DebtPlan.tryParse(res.data)!;
-      });
-
-  /// แก้งวดนี้: its due date and / or money (amount + interest; principal =
-  /// amount − interest).
-  Future<DebtPlan> editInstallment(
-    String id,
-    int seq, {
-    DateTime? dueDate,
-    double? amount,
-    double? interest,
-    bool recalcRest = false,
-  }) => _call(() async {
-    final res = await _client.dio.put<Map<String, dynamic>>(
-      '/debt-plans/$id/installments/$seq',
-      data: {
-        if (dueDate != null) 'due_date': _ymd(dueDate),
-        'amount': ?amount,
-        'interest': ?interest,
-        // the user said yes to "คำนวณงวดที่เหลือใหม่ไหม"
-        if (recalcRest) 'recalc_rest': true,
-      },
-    );
-    return DebtPlan.tryParse(res.data)!;
-  });
-
-  /// ข้าม: the installment moves to the end of the plan.
-  Future<DebtPlan> skipInstallment(String id, int seq) => _call(() async {
-    final res = await _client.dio.post<Map<String, dynamic>>(
-      '/debt-plans/$id/installments/$seq/skip',
-    );
-    return DebtPlan.tryParse(res.data)!;
-  });
-
   /// What I owe people now (the recurring hero's ติดคน).
   Future<double> iOwePeople() => _call(() async {
     final res = await _client.dio.get<Map<String, dynamic>>(
@@ -397,56 +327,6 @@ class PersonalDebtsRepository {
     final t = res.data?['totals'];
     return t is Map ? ((t['i_owe'] as num?)?.toDouble() ?? 0) : 0;
   });
-
-  Future<DebtPlan> closePlan(String id) => _call(() async {
-    final res = await _client.dio.post<Map<String, dynamic>>(
-      '/debt-plans/$id/close',
-    );
-    return DebtPlan.tryParse(res.data)!;
-  });
-
-  Future<void> deletePlan(String id) =>
-      _call(() => _client.dio.delete<void>('/debt-plans/$id'));
-
-  /// ตั้ง reminder of a plan (0.4.3): a debt item paying it, monthly on
-  /// [day] from [fromAccountId] for the [left] installments still open (each
-  /// round = the plan's next installment, principal + ดอกเบี้ย). Answers the
-  /// item id.
-  Future<String> createPlanReminder({
-    required String planId,
-    required String name,
-    required String fromAccountId,
-    required DateTime first,
-    required int left,
-  }) => _call(() async {
-    final res = await _client.dio.post<Map<String, dynamic>>(
-      '/recurring',
-      data: {
-        'name': name,
-        'tracking_type': 'installment',
-        'rules': [
-          {
-            'type': 'debt',
-            'debt_plan_id': planId,
-            'source': {'account_id': fromAccountId},
-            'schedule': {
-              'freq': 'monthly',
-              'interval': 1,
-              'month_days': [first.day],
-              'start_date': _ymd(first),
-              'end': {'kind': 'count', 'count': left},
-            },
-          },
-        ],
-      },
-    );
-    return res.data!['id'] as String;
-  });
-
-  static String _ymd(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
 
   /// จ่ายบิลบัตร: a recurring whose rule pays the card's bill: monthly on
   /// [day] (the statement day) from [fromAccountId], a transfer into the card

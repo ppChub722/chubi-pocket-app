@@ -255,48 +255,10 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
   /// item's other lines go back unchanged.
 
   Future<void> _openPlanTable() async {
-    final List<PlanInstallment> rows;
-    try {
-      rows = await _repo.installments(widget.id);
-    } on ApiException catch (e) {
-      if (mounted) showErrorSnackBar(context, e);
-      return;
-    }
-    if (!mounted) return;
-    await showPlanTable(
-      context,
-      rows,
-      onPick: (i) => unawaited(_installmentMenu(i)),
-    );
-  }
-
-  Future<void> _installmentMenu(PlanInstallment i) async {
-    final id = widget.id;
-    final a = await showInstallmentMenu(context, i);
-    if (!mounted || a == null) return;
-    switch (a) {
-      case InstallmentMenu.edit:
-        final r = await showInstallmentEditSheet(context, i);
-        if (r == null || !mounted) return;
-        await _detailCall(
-          () => _repo.updateInstallment(
-            id,
-            i.seq,
-            dueDate: r.due,
-            amount: r.amount,
-            principal: r.principal,
-            interest: r.interest,
-          ),
-        );
-      case InstallmentMenu.markPaid || InstallmentMenu.unmark:
-        await _detailCall(
-          () => _repo.markInstallment(
-            id,
-            i.seq,
-            paid: a == InstallmentMenu.markPaid,
-          ),
-        );
-    }
+    final rows = _detail?.page?.plan?.installments ?? const <PlanInstallment>[];
+    if (rows.isEmpty) return;
+    // the rounds are the recurring's own: they are edited in its tabs
+    await showPlanTable(context, rows, onPick: (_) {});
   }
 
   /// One call that answers with the item page; the page takes it.
@@ -518,7 +480,7 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
           if (plan.onCard) l.recurringPlanBilledOnCard,
         ].join(' | '),
         amount: MoneyText(-i.amount, tone: MoneyTone.signed, symbol: symbol),
-        onTap: () => unawaited(_installmentMenu(i)),
+        onTap: () => unawaited(_openPlanTable()),
       );
     }
     final next = _nextItem;
@@ -961,6 +923,20 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
     );
   }
 
+  /// "ต้น x · ดอก y" of a plan round with interest (null otherwise).
+  String? _planSplit(AppLocalizations l, RecurringItem i) {
+    final plan = _detail?.page?.plan;
+    final slot = parseYmd(i.slot) ?? i.date;
+    if (plan == null || !plan.hasInterest) return null;
+    final x = plan.installments
+        .where((p) => DateUtils.isSameDay(p.dueDate, slot))
+        .firstOrNull;
+    if (x == null || x.interest <= 0) return null;
+    final symbol = context.readUserCurrencySymbol;
+    String money(double v) => moneyString(context, v, symbol: symbol);
+    return l.recurringPlanSplit(money(x.principal), money(x.interest));
+  }
+
   /// One occurrence in either tab, as a row of ต้องจัดการ: its date, its
   /// name on one line, then its wallet, state pill and a hint. One waiting to
   /// be recorded ends with its amount in a field (filled in when known) and
@@ -1049,6 +1025,8 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
               ),
             ),
           if (sub != null) TextSpan(text: sub),
+          // a plan round with interest: its principal + interest
+          if (_planSplit(l, i) case final split?) TextSpan(text: split),
         ],
       ),
       trailing: due

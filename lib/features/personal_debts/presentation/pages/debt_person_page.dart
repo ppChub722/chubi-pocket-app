@@ -22,7 +22,6 @@ import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
 import '../../../contacts/presentation/cubit/contacts_cubit.dart';
 import '../../../contacts/presentation/widgets/contact_picker.dart';
-import '../../../recurring/data/recurring_repository.dart';
 import '../../../recurring/domain/recurring.dart' show RecurringKind;
 import '../../../transactions/domain/refs.dart';
 import '../../../transactions/presentation/widgets/quick_create_sheet.dart';
@@ -89,7 +88,7 @@ class _PersonViewState extends State<_PersonView> {
             valueWidget: MoneyText(p.plan.leftTotal),
             showChevron: true,
             onTap: () async {
-              await context.push('/personal-debts/plans/${p.id}');
+              await context.push('/recurring/${p.id}');
               if (mounted) unawaited(_cubit.load());
             },
           ),
@@ -129,7 +128,7 @@ class _PersonViewState extends State<_PersonView> {
   /// [จ่ายคืน ฿x] / [รับคืน ฿x]: quick create, settle chip, the open amount.
   Future<void> _settle(DebtPersonState s) async {
     final net = s.balance?.net ?? 0;
-    final saved = await showQuickCreateSheet(
+    await showQuickCreateSheet(
       context,
       preset: QuickCreatePreset.debt(
         person: _person(s),
@@ -138,34 +137,6 @@ class _PersonViewState extends State<_PersonView> {
         amount: net.abs(),
       ),
     );
-    if (saved && mounted) await _offerInstallmentMark(s, owedToMe: net > 0);
-  }
-
-  /// After a repayment: ทำเครื่องหมายว่าจ่ายงวดแล้ว on the oldest unticked
-  /// installment of this counterparty's plan item on that side (a tick only;
-  /// the money is the repayment).
-  Future<void> _offerInstallmentMark(
-    DebtPersonState s, {
-    required bool owedToMe,
-  }) async {
-    final pick = installmentToMark(s.recurrings, owedToMe: owedToMe);
-    if (pick == null) return;
-    final l = AppLocalizations.of(context)!;
-    final ok = await showConfirmDialog(
-      context,
-      title: l.debtsMarkInstallment,
-      message: l.debtsMarkInstallmentOf(pick.item.name, pick.seq),
-      confirmLabel: l.recurringInstallmentMarkPaid,
-    );
-    if (!ok || !mounted) return;
-    try {
-      await RecurringRepository.of(
-        context,
-      ).markInstallment(pick.item.id, pick.seq, paid: true);
-      if (mounted) unawaited(_cubit.load());
-    } on ApiException catch (e) {
-      if (mounted) showErrorSnackBar(context, e);
-    }
   }
 
   Future<void> _copy(String text) async {

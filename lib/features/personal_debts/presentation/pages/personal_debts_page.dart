@@ -12,6 +12,7 @@ import '../../../../app/shell/tab_nav.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
 import '../../../recurring/domain/recurring.dart';
+import '../../../recurring/domain/recurring_page.dart' show PlanInstallment;
 import '../../data/personal_debts_repository.dart';
 import '../../domain/debt_directory.dart';
 import '../../domain/debt_plans.dart';
@@ -166,22 +167,29 @@ class _PeopleViewState extends State<_PeopleView> {
               line2: ListRowLine(
                 parts: [
                   l.debtsRowCardPlan(
-                    p.plan.done,
+                    p.plan.count - _rest(c, p).length,
                     p.plan.count,
-                    money(p.plan.next?.amount ?? 0),
+                    money(_rest(c, p).firstOrNull?.amount ?? 0),
                     c.bill.cycleEnd.day,
                   ),
                 ],
               ),
               trailing: ListRowTrailing.value(
-                MoneyText(p.plan.leftTotal, tone: MoneyTone.expense),
+                MoneyText(
+                  _rest(c, p).fold<double>(0, (s, x) => s + x.amount),
+                  tone: MoneyTone.expense,
+                ),
               ),
-              onTap: () => openPage(context, '/personal-debts/plans/${p.id}'),
+              onTap: () => openPage(context, '/recurring/${p.id}'),
             ),
         ],
       ],
     );
   }
+
+  /// A card plan's rounds still to pay: in the card's last bill or later.
+  List<PlanInstallment> _rest(CardSummary c, DebtPlan p) =>
+      p.plan.roundsFrom(c.bill.cycleStart ?? c.bill.cycleEnd);
 
   /// A loan plan under its institution: งวด n/N · when · ต้น + ดอก, "rule
   /// จ่ายงวด ✓", the next round's amount.
@@ -223,7 +231,7 @@ class _PeopleViewState extends State<_PeopleView> {
       trailing: ListRowTrailing.value(
         MoneyText(next?.amount ?? x.plan.leftTotal, tone: MoneyTone.expense),
       ),
-      onTap: () => openPage(context, '/personal-debts/plans/${x.id}'),
+      onTap: () => openPage(context, '/recurring/${x.id}'),
     );
   }
 

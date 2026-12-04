@@ -83,7 +83,7 @@ class RuleRow extends StatelessWidget {
     final where = switch (d.type) {
       RecurringKind.transfer => d.toAccount?.name,
       RecurringKind.saving => d.goal?.name,
-      RecurringKind.debt => d.planName ?? d.institution?.name ?? d.person?.name,
+      RecurringKind.debt => d.institution?.name ?? d.person?.name,
       _ => d.category?.name,
     };
     final amount = line?.amount ?? d.amount;

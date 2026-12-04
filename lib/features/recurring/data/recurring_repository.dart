@@ -57,27 +57,6 @@ class RecurringRepository {
     Future<Response<Map<String, dynamic>>> Function(Dio dio) send,
   ) => _call((dio) async => _withRounds((await send(dio)).data!));
 
-  /// The plan id of an item (0.4.3: plans live at /debt-plans).
-  Future<String> _planOf(Dio dio, String itemId) async {
-    final res = await dio.get<Map<String, dynamic>>('/recurring/$itemId');
-    final plan = res.data?['plan'];
-    final id = plan is Map ? plan['id'] as String? : null;
-    if (id == null) {
-      throw StateError('recurring item $itemId has no plan');
-    }
-    return id;
-  }
-
-  /// A plan write, then the item page again.
-  Future<RecurringDetail> _planWrite(
-    String itemId,
-    Future<void> Function(Dio dio, String planId) send,
-  ) => _call((dio) async {
-    await send(dio, await _planOf(dio, itemId));
-    final res = await dio.get<Map<String, dynamic>>('/recurring/$itemId');
-    return _withRounds(res.data!);
-  });
-
   Future<RecurringDetail> duplicate(String id) =>
       _write((dio) => dio.post('/recurring/$id/duplicate'));
 
@@ -159,67 +138,15 @@ class RecurringRepository {
   Future<List<PlanInstallment>> planPreview(RecurringPlanWrite plan) =>
       _call((dio) async {
         final res = await dio.post<Map<String, dynamic>>(
-          '/debt-plans/preview',
+          '/recurring/plan-preview',
           data: plan.toJson(),
         );
         return _installments(res.data?['data']);
       });
 
-  Future<List<PlanInstallment>> installments(String id) => _call((dio) async {
-    final res = await dio.get<Map<String, dynamic>>(
-      '/debt-plans/${await _planOf(dio, id)}/installments',
-    );
-    return _installments(res.data?['data']);
-  });
-
   static List<PlanInstallment> _installments(Object? list) => [
     for (final i in (list as List?) ?? const []) ?PlanInstallment.tryParse(i),
   ];
-
-  /// แก้เฉพาะงวดนี้: only the fields given change. [recalcRest] = the user
-  /// said yes to "คำนวณงวดที่เหลือใหม่ไหม": the open rounds after it are
-  /// rebuilt from the real remaining principal (overwriting them).
-  Future<RecurringDetail> updateInstallment(
-    String id,
-    int seq, {
-    DateTime? dueDate,
-    double? amount,
-    double? principal,
-    double? interest,
-    bool recalcRest = false,
-  }) => _planWrite(
-    id,
-    (dio, plan) => dio.put<Map<String, dynamic>>(
-      '/debt-plans/$plan/installments/$seq',
-      data: {
-        'due_date': ?(dueDate == null ? null : ymd(dueDate)),
-        'amount': ?amount,
-        'principal': ?principal,
-        'interest': ?interest,
-        if (recalcRest) 'recalc_rest': true,
-      },
-    ),
-  );
-
-  /// จ่ายงวดแล้ว / ยังไม่จ่าย: a tick only, no money.
-  Future<RecurringDetail> markInstallment(
-    String id,
-    int seq, {
-    required bool paid,
-    String? personalDebtId,
-  }) => _planWrite(
-    id,
-    (dio, plan) => dio.post<Map<String, dynamic>>(
-      '/debt-plans/$plan/installments/$seq/mark',
-      data: {'paid': paid, 'personal_debt_id': ?personalDebtId},
-    ),
-  );
-
-  /// ปิดแผนก่อนกำหนด: the unticked installments are skipped.
-  Future<RecurringDetail> closePlan(String id) => _planWrite(
-    id,
-    (dio, plan) => dio.post<Map<String, dynamic>>('/debt-plans/$plan/close'),
-  );
 
   /// [from] = a no-end rule's upcoming year starting there (the BE sends
   /// 12 months and `window.next_from`); otherwise by [page].

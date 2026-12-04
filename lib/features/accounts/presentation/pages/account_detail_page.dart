@@ -31,6 +31,9 @@ import '../../../personal_debts/domain/debt_plans.dart'
 import '../../../recurring/domain/recurring.dart' show RecurringKind;
 import '../../../recurring/domain/rule_draft.dart';
 import '../../../recurring/domain/recurring_box.dart';
+import '../../../recurring/presentation/pages/rule_page.dart'
+    show RuleFromPage, RulePageArgs;
+import '../../../recurring/presentation/recurring_draft.dart';
 import '../../../recurring/presentation/widgets/rules_box.dart';
 import '../../domain/account.dart';
 import '../../domain/account_identifier.dart';
@@ -943,12 +946,40 @@ class _AccountDetailViewState extends State<_AccountDetailView>
     onChanged: () => unawaited(_refresh()),
   );
 
+  /// ผ่อนใหม่ on a card (2026-12-04: a plan is an installment recurring): the
+  /// recurring form with the card as its wallet and a plan from the next
+  /// statement on.
+  Future<void> _newPlan(AppLocalizations l, Account a) async {
+    final first =
+        widget.card?.current?.cycleEnd ?? DateUtils.dateOnly(DateTime.now());
+    await context.push<Object?>(
+      '/recurring-rules/new',
+      extra: RulePageArgs(
+        fromPage: RuleFromPage(
+          newName: l.debtCardNewPlan,
+          trackingType: 'installment',
+          preset: RuleDraft.blank(RecurringKind.expense, start: first).copyWith(
+            account: AccountRef(
+              id: a.id,
+              name: a.name,
+              iconCode: a.iconCode,
+              type: a.type,
+            ),
+            plan: RecurringPlanDraft(start: first),
+          ),
+        ),
+      ),
+    );
+    if (mounted) unawaited(_refresh());
+  }
+
   /// A card's plans in its รายการประจำ (owner 2026-12-03: card installments
   /// are its recurrings), as the debts page lists them.
   List<Widget> _cardPlanRows(AppLocalizations l) {
     final card = widget.card;
     if (card == null) return const [];
     final symbol = context.readUserCurrencySymbol;
+    final from = card.bill.cycleStart ?? card.bill.cycleEnd;
     return [
       for (final p in card.plans)
         PpForgeListRow(
@@ -958,11 +989,11 @@ class _AccountDetailViewState extends State<_AccountDetailView>
           line2: ListRowLine(
             parts: [
               l.debtsRowCardPlan(
-                p.plan.done,
+                p.plan.count - p.plan.roundsFrom(from).length,
                 p.plan.count,
                 moneyString(
                   context,
-                  p.plan.toMark?.amount ?? 0,
+                  p.plan.roundsFrom(from).firstOrNull?.amount ?? 0,
                   symbol: symbol,
                 ),
                 card.bill.cycleEnd.day,
@@ -970,9 +1001,12 @@ class _AccountDetailViewState extends State<_AccountDetailView>
             ],
           ),
           trailing: ListRowTrailing.value(
-            MoneyText(p.plan.leftTotal, tone: MoneyTone.expense),
+            MoneyText(
+              p.plan.roundsFrom(from).fold<double>(0, (s, x) => s + x.amount),
+              tone: MoneyTone.expense,
+            ),
           ),
-          onTap: () => openPage(context, '/personal-debts/plans/${p.id}'),
+          onTap: () => openPage(context, '/recurring/${p.id}'),
         ),
     ];
   }
@@ -1526,13 +1560,7 @@ class _AccountDetailViewState extends State<_AccountDetailView>
               ActionBarItem(
                 label: l.debtCardNewPlan,
                 icon: AppIcons.payLater,
-                onPressed: () => openPage(
-                  context,
-                  Uri(
-                    path: '/personal-debts/plans/new',
-                    queryParameters: {'card': a.id, 'card_name': a.name},
-                  ).toString(),
-                ),
+                onPressed: () => unawaited(_newPlan(l, a)),
               ),
           ]
         : [

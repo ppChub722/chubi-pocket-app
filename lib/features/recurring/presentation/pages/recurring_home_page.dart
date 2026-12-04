@@ -888,7 +888,6 @@ class _RecurringHomePageState extends State<RecurringHomePage> {
 
   static String _touchPath(RecurringTouch t) => switch (t.kind) {
     'goal' => '/saving-goals/${t.id}',
-    'plan' => '/personal-debts/plans/${t.id}',
     'card' => '/accounts/${t.id}',
     _ => '/personal-debts/people/${Uri.encodeComponent(t.key ?? '')}',
   };

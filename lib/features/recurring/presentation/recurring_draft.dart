@@ -74,6 +74,18 @@ class RecurringPlanDraft extends Equatable {
     );
   }
 
+  /// The opening wallet set or cleared (null = bought on credit).
+  RecurringPlanDraft withOpening(String? accountId) => RecurringPlanDraft(
+    principal: principal,
+    count: count,
+    start: start,
+    method: method,
+    rate: rate,
+    installmentAmount: installmentAmount,
+    cardAccountId: cardAccountId,
+    openingAccountId: accountId,
+  );
+
   RecurringPlanDraft copyWith({
     String? principal,
     int? count,

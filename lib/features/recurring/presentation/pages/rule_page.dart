@@ -44,6 +44,7 @@ import '../../domain/recurring_item.dart' show RecurringDetail;
 import '../../domain/recurring_page.dart';
 import '../../domain/rule_draft.dart';
 import '../cubit/recurring_directory_cubit.dart';
+import '../widgets/recurring_plan_form.dart';
 import 'recurring_form_page.dart' show RecurringFormPreset, ruleMonthly;
 
 /// What opens the rule page besides its route: a draft of the create page
@@ -122,6 +123,7 @@ class _RulePageState extends State<RulePage>
   RecurringDetail? _detail;
   Object? _loadError;
   bool _walletMissing = false;
+  String? _openingName;
   bool _personMissing = false;
   bool _amountMissing = false;
   SavingGoalsOverview? _goals;
@@ -266,9 +268,7 @@ class _RulePageState extends State<RulePage>
       RecurringKind.saving => 'saving',
       RecurringKind.income => 'income',
       RecurringKind.debt =>
-        d.planId != null || d.institution != null
-            ? 'installment'
-            : 'person_debt',
+        d.plan != null || d.institution != null ? 'installment' : 'person_debt',
       RecurringKind.transfer =>
         d.toAccount?.type.isCredit ?? false ? 'credit_card' : 'other',
       RecurringKind.expense =>
@@ -293,7 +293,7 @@ class _RulePageState extends State<RulePage>
       });
       if (line == null) return;
       final draft = _PageDraft(
-        rule: RuleDraft.fromLine(line),
+        rule: RuleDraft.fromLine(line, plan: d.page?.plan),
         name: (j['name'] as String?) ?? '',
         description: (j['description'] as String?) ?? '',
         note: (j['note'] as String?) ?? '',
@@ -353,6 +353,22 @@ class _RulePageState extends State<RulePage>
     );
     if (picked == null || !mounted) return;
     await (picked ? _pickPaidBy() : _pickWallet(to: false));
+  }
+
+  /// A new loan plan's opening (2026-12-04): a cash loan's money comes into
+  /// this wallet; none = bought on credit (the full price is an expense).
+  Future<void> _pickOpening() async {
+    final p = w.plan;
+    if (p == null) return;
+    final r = await AccountPicker.one(
+      context,
+      selectedId: p.openingAccountId,
+      allowNone: true,
+    );
+    if (!mounted || r == null) return;
+    final id = r is AccountPicked ? r.account.id : null;
+    _openingName = r is AccountPicked ? r.account.name : null;
+    _change(w.copyWith(plan: p.withOpening(id)));
   }
 
   Future<void> _pickWallet({required bool to}) async {
@@ -563,11 +579,12 @@ class _RulePageState extends State<RulePage>
     };
     final personOk =
         w.type != RecurringKind.debt ||
-        w.planId != null ||
         w.person != null ||
         w.institution != null;
+    final planOk = w.plan == null || !w.canPlan || w.plan!.ok;
     final amountOk =
-        w.amountFollows || (w.ask && w.canAsk) || (w.amount ?? 0) > 0;
+        planOk &&
+        (w.amountFollows || (w.ask && w.canAsk) || (w.amount ?? 0) > 0);
     setState(() {
       _walletMissing = !walletOk;
       _personMissing = !personOk;
@@ -695,7 +712,35 @@ class _RulePageState extends State<RulePage>
         ),
         settings: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_periodSection(l, d), gap, _dueSection(l, d)],
+          children: [
+            // ผ่อน: the plan sets the schedule (monthly, so many rounds)
+            if (d.canPlan) ...[
+              RecurringPlanForm(
+                plan: d.plan,
+                onChanged: (p) => _change(
+                  p == null ? d.copyWith(clearPlan: true) : d.copyWith(plan: p),
+                ),
+              ),
+              // a new loan: where its money came in (none = bought on credit)
+              if (_isCreate && d.type == RecurringKind.debt && d.plan != null)
+                InfoBox(
+                  rows: [
+                    InfoRow(
+                      key: const ValueKey('planOpening'),
+                      label: l.debtPlanOpeningWallet,
+                      value: d.plan!.openingAccountId == null
+                          ? l.debtPlanOriginPurchase
+                          : (_openingName ?? l.debtPlanOriginCash),
+                      showChevron: true,
+                      onTap: _pickOpening,
+                    ),
+                  ],
+                ),
+              gap,
+            ],
+            if (!d.canPlan || d.plan == null) ...[_periodSection(l, d), gap],
+            _dueSection(l, d),
+          ],
         ),
         note: NoteSection(
           label: l.commonNote,
@@ -864,7 +909,7 @@ class _RulePageState extends State<RulePage>
     return switch (d.type) {
       RecurringKind.saving => null,
       RecurringKind.debt =>
-        d.planId != null
+        d.plan != null
             ? null
             : SegmentedChoice<bool>(
                 key: const ValueKey('ruleDebtKind'),
@@ -912,7 +957,7 @@ class _RulePageState extends State<RulePage>
           ? TransactionType.transfer
           : d.type.defaultType,
     );
-    final followText = d.planId != null
+    final followText = d.plan != null
         ? l.ruleAmountSchedule
         : d.repaysRuleId != null
         ? l.ruleAmountFollow(
@@ -1062,10 +1107,10 @@ class _RulePageState extends State<RulePage>
         final person = PickCard(
           key: const ValueKey('rulePerson'),
           label: l.ruleCounterparty,
-          value: d.planName ?? inst?.name ?? p?.name,
+          value: inst?.name ?? p?.name,
           placeholder: l.debtPickPerson,
           dense: true,
-          editable: d.planId == null,
+          editable: true,
           accent: Theme.of(context).colorScheme.primary,
           errorText: _personMissing ? l.rulePersonRequired : null,
           leading: inst != null
@@ -1081,7 +1126,7 @@ class _RulePageState extends State<RulePage>
                   avatar: p.avatar,
                   size: 32,
                 ),
-          onTap: d.planId == null ? _pickCounterparty : null,
+          onTap: _pickCounterparty,
         );
         // the money's way: paid (they owe me) = me → them on a payback
         final out = d.debtRecord
@@ -1095,15 +1140,13 @@ class _RulePageState extends State<RulePage>
                   from: out ? w : person,
                   to: out ? person : w,
                   swapTooltip: l.quickSwap,
-                  onSwap: d.planId != null
-                      ? null
-                      : () => _change(
-                          d.copyWith(
-                            direction: d.direction == DebtEntryDirection.paid
-                                ? DebtEntryDirection.received
-                                : DebtEntryDirection.paid,
-                          ),
-                        ),
+                  onSwap: () => _change(
+                    d.copyWith(
+                      direction: d.direction == DebtEntryDirection.paid
+                          ? DebtEntryDirection.received
+                          : DebtEntryDirection.paid,
+                    ),
+                  ),
                 )
               : person,
         );
@@ -1204,7 +1247,7 @@ class _RulePageState extends State<RulePage>
         ? l.ruleEndGoal
         : d.type == RecurringKind.debt &&
               !d.debtRecord &&
-              d.planId == null &&
+              d.plan == null &&
               end.kind == RecurrenceEndKind.never
         ? l.ruleEndDebt
         : switch (end.kind) {

@@ -6,6 +6,7 @@ import '../../institutions/domain/institution.dart';
 import '../../pending/domain/pending_transaction.dart' show TagRef;
 import '../../personal_debts/domain/debt_direction.dart';
 import '../../transactions/domain/refs.dart';
+import '../presentation/recurring_draft.dart';
 import 'recurrence_rule.dart';
 import 'recurring.dart';
 import 'recurring_page.dart';
@@ -30,8 +31,7 @@ class RuleDraft extends Equatable {
     this.goalPicked = false,
     this.person,
     this.institution,
-    this.planId,
-    this.planName,
+    this.plan,
     this.direction = DebtEntryDirection.received,
     this.debtRecord = false,
     this.repaysRuleId,
@@ -53,7 +53,7 @@ class RuleDraft extends Equatable {
   }
 
   /// An existing rule (its view from the BE).
-  factory RuleDraft.fromLine(RecurringLine line) {
+  factory RuleDraft.fromLine(RecurringLine line, {RecurringPlan? plan}) {
     final v = line.view;
     final j = line.json;
     final cp = line.counterparty;
@@ -74,7 +74,7 @@ class RuleDraft extends Equatable {
       goalPicked: v.goal != null || j['type'] == 'saving',
       person: cp?.institution == null ? cp?.asPerson : null,
       institution: cp?.institution,
-      planId: line.debtPlanId,
+      plan: plan == null ? null : RecurringPlanDraft.from(plan),
       direction: dir is String
           ? DebtEntryDirection.parse(dir)
           : DebtEntryDirection.received,
@@ -110,9 +110,10 @@ class RuleDraft extends Equatable {
   final EmbeddedPerson? person;
   final InstitutionRef? institution;
 
-  /// A plan's rule: its creditor, direction and amount are the plan's.
-  final String? planId;
-  final String? planName;
+  /// ผ่อน (2026-12-04, debt plans merged into recurrings): an installment of
+  /// a card (an expense on a card wallet) or a loan (a debt repayment); its
+  /// schedule (monthly, so many rounds) and amount come from the plan.
+  final RecurringPlanDraft? plan;
 
   /// The debt's side: received = I owe them, paid = they owe me.
   final DebtEntryDirection direction;
@@ -129,7 +130,14 @@ class RuleDraft extends Equatable {
 
   /// The amount follows something else: a plan's installments, or the rule
   /// it repays.
-  bool get amountFollows => planId != null || repaysRuleId != null;
+  bool get amountFollows => plan != null || repaysRuleId != null;
+
+  /// Can be ผ่อน: an expense on a card / PayLater wallet, or a debt repayment.
+  bool get canPlan => switch (type) {
+    RecurringKind.expense => account?.type.isCredit ?? false,
+    RecurringKind.debt => !debtRecord,
+    _ => false,
+  };
 
   /// Which amount modes the type offers (mock RuleVariants): saving and a
   /// plan / payback take none of the switch.
@@ -167,8 +175,7 @@ class RuleDraft extends Equatable {
     bool clearPerson = false,
     InstitutionRef? institution,
     bool clearInstitution = false,
-    String? planId,
-    String? planName,
+    RecurringPlanDraft? plan,
     bool clearPlan = false,
     DebtEntryDirection? direction,
     bool? debtRecord,
@@ -193,8 +200,7 @@ class RuleDraft extends Equatable {
     goalPicked: goalPicked ?? this.goalPicked,
     person: clearPerson ? null : (person ?? this.person),
     institution: clearInstitution ? null : (institution ?? this.institution),
-    planId: clearPlan ? null : (planId ?? this.planId),
-    planName: clearPlan ? null : (planName ?? this.planName),
+    plan: clearPlan ? null : (plan ?? this.plan),
     direction: direction ?? this.direction,
     debtRecord: debtRecord ?? this.debtRecord,
     repaysRuleId: clearRepays ? null : (repaysRuleId ?? this.repaysRuleId),
@@ -208,6 +214,7 @@ class RuleDraft extends Equatable {
     final saving = type == RecurringKind.saving;
     final noCategory = debt || saving || type == RecurringKind.transfer;
     final asked = ask && canAsk;
+    final pw = canPlan ? plan?.toWrite() : null;
     return {
       'id': ?id,
       'type': type.toJson(),
@@ -216,9 +223,7 @@ class RuleDraft extends Equatable {
           ? const <String>[]
           : [for (final t in tags) t.id],
       'goal_id': saving ? goal?.id : null,
-      if (debt && planId != null)
-        'debt_plan_id': planId
-      else if (debt) ...{
+      if (debt) ...{
         'counterparty': institution != null
             ? {'institution_id': institution!.id}
             : person?.contactId != null
@@ -227,9 +232,19 @@ class RuleDraft extends Equatable {
         'debt_direction': direction.wire,
         'debt_kind': debtRecord ? 'debt' : 'repayment',
       },
+      if (pw != null)
+        'plan': {
+          'principal': pw.principal,
+          'interest_method': pw.method.name,
+          'interest_rate': pw.rate,
+          'origin': pw.openingAccountId != null ? 'cash' : 'purchase',
+          'opening_account_id': ?pw.openingAccountId,
+        },
       'repays_id': ?repaysRuleId,
       if (!amountFollows) 'amount_mode': asked ? 'ask' : 'fixed',
       if (!amountFollows && (amount ?? 0) > 0) 'amount': amount,
+      if (pw != null && pw.method == PlanInterestMethod.fixed)
+        'amount': pw.installmentAmount,
       'source': paidBy != null
           ? {
               'paid_by': {
@@ -239,7 +254,17 @@ class RuleDraft extends Equatable {
             }
           : {'account_id': account?.id},
       'to_account_id': type == RecurringKind.transfer ? toAccount?.id : null,
-      'schedule': scheduleToJson(rule),
+      // a plan: monthly from its first installment, so many rounds
+      'schedule': scheduleToJson(
+        pw == null
+            ? rule
+            : RecurrenceRule(
+                freq: RecurrenceFreq.monthly,
+                start: pw.start,
+                monthDays: {pw.start.day},
+                end: RecurrenceEnd.afterCount(pw.count),
+              ),
+      ),
       'notify': notify,
       'auto_accept': asked ? null : autoAccept,
     };
@@ -261,8 +286,7 @@ class RuleDraft extends Equatable {
     goalPicked,
     person,
     institution,
-    planId,
-    planName,
+    plan,
     direction,
     debtRecord,
     repaysRuleId,

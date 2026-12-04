@@ -39,6 +39,19 @@ class RecurringPlanSection extends StatelessWidget {
           ? '${l.recurringPlanSection} | ${l.recurringPlanClosed}'
           : l.recurringPlanSection,
       children: [
+        // ยอดหนี้ (2026-12-04, debt plans merged into recurrings): who it is
+        // owed to and how much
+        if (plan.creditorName case final name?)
+          PpForgeDetailRow(
+            key: const ValueKey('planCreditor'),
+            label: l.debtPlanCreditor,
+            trailing: Text(name),
+          ),
+        PpForgeDetailRow(
+          key: const ValueKey('planPrincipal'),
+          label: l.debtPlanPrincipal,
+          trailing: Text(money(plan.principal)),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: PpForgeSpacing.lg),
           child: Column(

@@ -154,7 +154,6 @@ class RecurringLine extends Equatable {
 
   /// goal_reached | debt_cleared: a rule that stops by itself.
   String? get endText => json['end_text'] as String?;
-  String? get debtPlanId => json['debt_plan_id'] as String?;
   RecurringCounterparty? get counterparty =>
       RecurringCounterparty.tryParse(json['counterparty']);
 
@@ -172,9 +171,7 @@ class RecurringLine extends Equatable {
       'category_id': json['category_id'],
       'tag_ids': json['tag_ids'] ?? const [],
       'goal_id': json['goal_id'],
-      if (debtPlanId != null)
-        'debt_plan_id': debtPlanId
-      else if (cp != null) ...{
+      if (cp != null) ...{
         'counterparty': cp.institution != null
             ? {'institution_id': cp.institution!.id}
             : cp.person?.contactId != null
@@ -395,6 +392,8 @@ class RecurringPlan extends Equatable {
     this.next,
     this.due = const [],
     this.chain = const [],
+    this.installments = const [],
+    this.creditorName,
   });
 
   static RecurringPlan? tryParse(Object? json) {
@@ -427,6 +426,11 @@ class RecurringPlan extends Equatable {
       due: [
         for (final d in (json['due'] as List?) ?? const [])
           ?PlanInstallment.tryParse(d),
+      ],
+      creditorName: creditor is Map ? creditor['name'] as String? : null,
+      installments: [
+        for (final i in (json['installments'] as List?) ?? const [])
+          ?PlanInstallment.tryParse(i),
       ],
       chain: [
         for (final c in (json['chain'] as List?) ?? const [])
@@ -477,6 +481,12 @@ class RecurringPlan extends Equatable {
   final List<PlanInstallment> due;
   final List<({int seq, InstallmentStatus status})> chain;
 
+  /// Every round, its principal and interest (the plan table).
+  final List<PlanInstallment> installments;
+
+  /// Who it is owed to: the card, the institution or the person.
+  final String? creditorName;
+
   /// ผ่อนผ่านบัตร: paid with the card's statement, no line.
   bool get onCard => cardAccountId != null;
 
@@ -494,6 +504,14 @@ class RecurringPlan extends Equatable {
   /// The installment a payment offers to tick: the oldest due one, else the
   /// next.
   PlanInstallment? get toMark => due.isNotEmpty ? due.first : next;
+
+  /// A card plan from [from] (its card's last bill start) on: the rounds still
+  /// to pay, in that bill or not billed yet (a billed round reads paid: the
+  /// card holds it until the bill is paid).
+  List<PlanInstallment> roundsFrom(DateTime from) => [
+    for (final x in installments)
+      if (x.status != InstallmentStatus.skipped && !x.dueDate.isBefore(from)) x,
+  ];
 
   RecurringPlanWrite toWrite() => RecurringPlanWrite(
     principal: principal,
@@ -528,6 +546,8 @@ class RecurringPlan extends Equatable {
     next,
     due,
     chain,
+    installments,
+    creditorName,
   ];
 }
 

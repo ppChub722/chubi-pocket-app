@@ -33,8 +33,6 @@ import '../../features/notifications/presentation/pages/notifications_inbox_page
 import '../../features/pending/presentation/pages/pending_batch_add_page.dart';
 import '../../features/pending/presentation/pages/pending_page.dart';
 import '../../features/personal_debts/presentation/pages/debt_person_page.dart';
-import '../../features/personal_debts/presentation/pages/debt_plan_page.dart';
-import '../../features/personal_debts/presentation/pages/new_debt_plan_page.dart';
 import '../../features/personal_debts/presentation/pages/personal_debts_page.dart';
 import '../../features/projects/presentation/pages/project_detail_page.dart';
 import '../../features/projects/presentation/pages/project_members_page.dart';
@@ -593,19 +591,11 @@ List<RouteBase> _tabRoutes(ShellTab tab) => switch (tab) {
       name: 'personal-debt-card',
       redirect: (context, state) => '/accounts/${state.pathParameters['id']}',
     ),
-    GoRoute(
-      path: '/personal-debts/plans/new',
-      name: 'personal-debt-plan-new',
-      builder: (context, state) => NewDebtPlanPage(
-        cardId: state.uri.queryParameters['card'],
-        cardName: state.uri.queryParameters['card_name'],
-      ),
-    ),
+    // a plan is an installment recurring (2026-12-04): old plan links open it
     GoRoute(
       path: '/personal-debts/plans/:id',
       name: 'personal-debt-plan',
-      builder: (context, state) =>
-          DebtPlanPage(id: state.pathParameters['id']!),
+      redirect: (context, state) => '/recurring/${state.pathParameters['id']}',
     ),
     GoRoute(
       path: '/personal-debts/:id',

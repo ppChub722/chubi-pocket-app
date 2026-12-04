@@ -5,6 +5,7 @@ import 'package:chubi_pocket/features/personal_debts/domain/debt_direction.dart'
 import 'package:chubi_pocket/features/recurring/domain/recurring.dart';
 import 'package:chubi_pocket/features/recurring/domain/recurring_item.dart';
 import 'package:chubi_pocket/features/recurring/domain/rule_draft.dart';
+import 'package:chubi_pocket/features/recurring/presentation/recurring_draft.dart';
 import 'package:chubi_pocket/features/transactions/domain/refs.dart';
 import 'package:chubi_pocket/features/transactions/domain/transaction_type.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -133,11 +134,29 @@ void main() {
     expect(w['debt_direction'], 'received');
     expect(w['debt_kind'], 'debt');
 
-    final plan = RuleDraft.blank(
-      RecurringKind.debt,
-    ).copyWith(planId: 'p1', planName: 'ผ่อนรถ').toJson();
-    expect(plan['debt_plan_id'], 'p1');
-    expect(plan.containsKey('counterparty'), isFalse);
+    // ผ่อน (2026-12-04): a loan repayment carries its plan; the schedule is
+    // the plan's (monthly from the first installment, so many rounds)
+    final plan = RuleDraft.blank(RecurringKind.debt)
+        .copyWith(
+          person: const EmbeddedPerson(name: 'ไฟแนนซ์'),
+          plan: RecurringPlanDraft(
+            start: DateTime(2026, 8, 25),
+            principal: '42000',
+            count: 12,
+            method: PlanInterestMethod.flat,
+            rate: '10',
+          ),
+        )
+        .toJson();
+    expect(plan['plan'], {
+      'principal': 42000.0,
+      'interest_method': 'flat',
+      'interest_rate': 10.0,
+      'origin': 'purchase',
+    });
+    expect(plan['schedule']['start_date'], '2026-08-25');
+    expect(plan['schedule']['end'], {'kind': 'count', 'count': 12});
+    expect(plan['debt_kind'], 'repayment');
 
     final card = RuleDraft.blank(RecurringKind.transfer).copyWith(
       ask: true,
