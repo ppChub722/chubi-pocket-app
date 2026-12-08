@@ -69,12 +69,16 @@ class RecurringRow extends StatelessWidget {
     this.amount,
     this.footer,
     this.onTap,
+    this.line2,
     super.key,
   });
 
   final Recurring recurring;
 
   final double? amount;
+
+  /// Its own line 2 and no state pill (a card page's installment: "งวด 1/3").
+  final ListRowLine? line2;
 
   /// Under the name and amount (an installment's chain).
   final Widget? footer;
@@ -101,57 +105,63 @@ class RecurringRow extends StatelessWidget {
       title: r.name,
       // Its state (พัก / ใกล้ครบ) or when it is next ("อีก 3 วัน") beside the
       // name; the wallet leads line 2 so the name keeps its room.
-      status:
-          _status(l, r) ??
-          (next == null
-              ? null
-              : ListRowChip(
-                  dueLabel(
-                    l,
-                    date: next,
-                    daysUntil: r.daysUntil,
-                    withDate: false,
+      status: line2 != null
+          ? null
+          : _status(l, r) ??
+                (next == null
+                    ? null
+                    : ListRowChip(
+                        dueLabel(
+                          l,
+                          date: next,
+                          daysUntil: r.daysUntil,
+                          withDate: false,
+                        ),
+                        tone: (r.daysUntil ?? 0) < 0
+                            ? Tone.warning
+                            : Tone.primary,
+                      )),
+      line2:
+          line2 ??
+          ListRowLine(
+            lead: account == null
+                ? null
+                : walletRowChip(
+                    context,
+                    name: account.name,
+                    iconCode: account.iconCode,
+                    type: account.type,
                   ),
-                  tone: (r.daysUntil ?? 0) < 0 ? Tone.warning : Tone.primary,
-                )),
-      line2: ListRowLine(
-        lead: account == null
-            ? null
-            : walletRowChip(
-                context,
-                name: account.name,
-                iconCode: account.iconCode,
-                type: account.type,
-              ),
-        icon: AppIcons.recurring,
-        parts: [
-          recurringKindLabel(l, r.kind),
-          many
-              ? l.recurringLinesCount(r.linesCount)
-              : recurrenceLabel(l, r.rule),
-          r.autoCreate ? l.recurringTagAuto : l.recurringTagRemind,
-          if (!many && r.paidBy != null) l.recurringLinePaidBy(r.paidBy!.name),
-          // หนี้: with whom, จดหนี้ | จ่ายหนี้.
-          if (r.isDebt)
-            ...debtParts(
-              l,
-              person: r.counterparty?.name ?? r.person?.name,
-              sub: many ? null : r.debtSub,
-            ),
-        ],
-        glyphs: [
-          if (planCount != null)
-            ListRowGlyph(
-              AppIcons.progress,
-              text: '${r.planDone ?? 0}/$planCount',
-            )
-          else if (r.progressTotal != null)
-            ListRowGlyph(
-              AppIcons.progress,
-              text: '${r.progressDone}/${r.progressTotal}',
-            ),
-        ],
-      ),
+            icon: AppIcons.recurring,
+            parts: [
+              recurringKindLabel(l, r.kind),
+              many
+                  ? l.recurringLinesCount(r.linesCount)
+                  : recurrenceLabel(l, r.rule),
+              r.autoCreate ? l.recurringTagAuto : l.recurringTagRemind,
+              if (!many && r.paidBy != null)
+                l.recurringLinePaidBy(r.paidBy!.name),
+              // หนี้: with whom, จดหนี้ | จ่ายหนี้.
+              if (r.isDebt)
+                ...debtParts(
+                  l,
+                  person: r.counterparty?.name ?? r.person?.name,
+                  sub: many ? null : r.debtSub,
+                ),
+            ],
+            glyphs: [
+              if (planCount != null)
+                ListRowGlyph(
+                  AppIcons.progress,
+                  text: '${r.planDone ?? 0}/$planCount',
+                )
+              else if (r.progressTotal != null)
+                ListRowGlyph(
+                  AppIcons.progress,
+                  text: '${r.progressDone}/${r.progressTotal}',
+                ),
+            ],
+          ),
       // No amount yet (a bill): nothing on the right.
       trailing: known
           ? ListRowTrailing.value(

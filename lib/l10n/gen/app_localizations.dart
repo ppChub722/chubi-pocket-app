@@ -13420,8 +13420,14 @@ abstract class AppLocalizations {
   /// No description provided for @recurringCounterpartyCard.
   ///
   /// In en, this message translates to:
-  /// **'Credit card / PayLater'**
+  /// **'Credit card'**
   String get recurringCounterpartyCard;
+
+  /// No description provided for @recurringCounterpartyPayLater.
+  ///
+  /// In en, this message translates to:
+  /// **'PayLater'**
+  String get recurringCounterpartyPayLater;
 
   /// No description provided for @recurringSourcePaidBy.
   ///
@@ -14257,6 +14263,168 @@ abstract class AppLocalizations {
   /// **'Due {date} · {days, plural, =1{1 day late} other{{days} days late}}'**
   String cardTodoOverdue(String date, int days);
 
+  /// No description provided for @cardBillBoxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill to pay'**
+  String get cardBillBoxTitle;
+
+  /// No description provided for @cardBillCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement {date}'**
+  String cardBillCycle(String date);
+
+  /// No description provided for @cardBillPaidOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {paid} of {total}'**
+  String cardBillPaidOf(String paid, String total);
+
+  /// No description provided for @cardBillSpendRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending {from} – {to}'**
+  String cardBillSpendRange(String from, String to);
+
+  /// No description provided for @cardBillRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 installment} other{{n} installments}}'**
+  String cardBillRounds(int n);
+
+  /// No description provided for @cardPlanRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Installment {seq}/{count}'**
+  String cardPlanRound(int seq, int count);
+
+  /// No description provided for @cardPayBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay bill'**
+  String get cardPayBill;
+
+  /// No description provided for @cardPayAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {amount}'**
+  String cardPayAmount(String label, String amount);
+
+  /// No description provided for @cardPlansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Installments'**
+  String get cardPlansTitle;
+
+  /// No description provided for @cardNextBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Next bill {date} {amount}'**
+  String cardNextBill(String date, String amount);
+
+  /// No description provided for @payBillDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} {card}'**
+  String payBillDescription(String label, String card);
+
+  /// No description provided for @payBillOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement {date}: {amount} owed'**
+  String payBillOwed(String date, String amount);
+
+  /// No description provided for @payBillFull.
+  ///
+  /// In en, this message translates to:
+  /// **'paid in full'**
+  String get payBillFull;
+
+  /// No description provided for @payBillLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String payBillLeft(String amount);
+
+  /// No description provided for @payBillOver.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over'**
+  String payBillOver(String amount);
+
+  /// No description provided for @payBillWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole bill'**
+  String get payBillWhole;
+
+  /// No description provided for @payBillOwedRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed on the {date} statement'**
+  String payBillOwedRow(String date);
+
+  /// No description provided for @payBillAfterRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Left after this'**
+  String get payBillAfterRow;
+
+  /// No description provided for @payBillOverRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the bill'**
+  String get payBillOverRow;
+
+  /// No description provided for @payBillFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get payBillFrom;
+
+  /// No description provided for @payBillInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Into'**
+  String get payBillInto;
+
+  /// No description provided for @cardBillsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get cardBillsTab;
+
+  /// No description provided for @recurringInstallmentInBill.
+  ///
+  /// In en, this message translates to:
+  /// **'In a bill'**
+  String get recurringInstallmentInBill;
+
+  /// No description provided for @cardBillsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bills yet'**
+  String get cardBillsEmpty;
+
+  /// No description provided for @cardBillOwedChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} owed'**
+  String cardBillOwedChip(String amount);
+
+  /// No description provided for @cardPlanPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {done}/{count}'**
+  String cardPlanPaid(int done, int count);
+
+  /// No description provided for @cardPlanPaidNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {done}/{count} · next {date}'**
+  String cardPlanPaidNext(int done, int count, String date);
+
   /// No description provided for @cardPayFull.
   ///
   /// In en, this message translates to:
@@ -14274,6 +14442,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unpaid'**
   String get cardBillUnpaid;
+
+  /// No description provided for @cardBillPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get cardBillPaid;
+
+  /// No description provided for @cardBillDueIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Due today} =1{Due tomorrow} other{Due in {days} days}} {date}'**
+  String cardBillDueIn(int days, String date);
+
+  /// No description provided for @cardBillLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day late} other{{days} days late}}'**
+  String cardBillLate(int days);
 
   /// No description provided for @cardBillPaidUp.
   ///

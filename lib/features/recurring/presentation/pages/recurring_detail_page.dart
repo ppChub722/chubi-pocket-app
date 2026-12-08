@@ -258,7 +258,12 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
     final rows = _detail?.page?.plan?.installments ?? const <PlanInstallment>[];
     if (rows.isEmpty) return;
     // the rounds are the recurring's own: they are edited in its tabs
-    await showPlanTable(context, rows, onPick: (_) {});
+    await showPlanTable(
+      context,
+      rows,
+      onPick: (_) {},
+      onCard: _detail?.page?.plan?.onCard ?? false,
+    );
   }
 
   /// One call that answers with the item page; the page takes it.
@@ -435,6 +440,9 @@ class _RecurringDetailPageState extends State<RecurringDetailPage> {
   /// ที่จะมา (S-Elec): the next 3 rounds not waiting in ต้องทำ; ดูทั้งหมด = the
   /// ที่จะมา tab.
   Widget? _focusCard(AppLocalizations l, Recurring r) {
+    // a card installment is paid with its card's bill: no round to confirm
+    // here (owner 2026-12-04)
+    if (_detail?.page?.plan?.onCard ?? false) return null;
     final due = [
       for (final i in _produced.items)
         if (i.state == OccurrenceState.notCreated ||

@@ -245,7 +245,8 @@ Future<void> showPlanTable(
   BuildContext context,
   List<PlanInstallment> rows, {
   required ValueChanged<PlanInstallment> onPick,
-}) => showInstallmentTable(context, rows, onTap: onPick);
+  bool onCard = false,
+}) => showInstallmentTable(context, rows, onTap: onPick, onCard: onCard);
 
 /// The tap on one installment: what to do with it.
 enum InstallmentMenu { edit, markPaid, unmark }
@@ -283,6 +284,7 @@ Future<void> showInstallmentTable(
   BuildContext context,
   List<PlanInstallment> rows, {
   ValueChanged<PlanInstallment>? onTap,
+  bool onCard = false,
 }) {
   final l = AppLocalizations.of(context)!;
   return showPpForgeSheetCustom<void>(
@@ -305,6 +307,7 @@ Future<void> showInstallmentTable(
               installmentRow(
                 sheet,
                 i,
+                onCard: onCard,
                 onTap: onTap == null
                     ? null
                     : () {
@@ -326,13 +329,19 @@ Widget installmentRow(
   PlanInstallment i, {
   int? total,
   VoidCallback? onTap,
+  bool onCard = false,
 }) {
   final l = AppLocalizations.of(context)!;
   final symbol = context.readUserCurrencySymbol;
   String money(double v) => moneyString(context, v, symbol: symbol);
   final (String pill, Tone? tone) = switch (i.status) {
     InstallmentStatus.paid => (l.recurringInstallmentPaid, Tone.success),
-    InstallmentStatus.due => (l.recurringInstallmentDue, Tone.warning),
+    // a card installment's round past its statement: in a bill not paid in
+    // full yet (owner 2026-12-08)
+    InstallmentStatus.due => (
+      onCard ? l.recurringInstallmentInBill : l.recurringInstallmentDue,
+      Tone.warning,
+    ),
     InstallmentStatus.skipped => (l.recurringInstallmentSkipped, null),
     InstallmentStatus.upcoming => (l.recurringInstallmentUpcoming, null),
   };

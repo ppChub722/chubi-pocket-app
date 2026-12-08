@@ -43,6 +43,7 @@ class TransactionHeroCard extends StatelessWidget {
     this.onLongPressField,
     this.onLongPressDate,
     this.inline = false,
+    this.centered = false,
     this.footer,
     this.amountNote,
     this.headerLeading,
@@ -128,6 +129,10 @@ class TransactionHeroCard extends StatelessWidget {
   final VoidCallback? onLongPressDate;
 
   final bool inline;
+
+  /// With [inline]: the description centred on its own line, the amount
+  /// centred on the next (quick create, owner 2026-12-04), no labels.
+  final bool centered;
 
   final Widget? footer;
 
@@ -248,7 +253,14 @@ class TransactionHeroCard extends StatelessWidget {
       color: accent,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    Widget amountField({TextAlign align = TextAlign.start}) => longPressable(
+    Widget amountField({
+      TextAlign align = TextAlign.start,
+      bool labeled = true,
+      bool? framed,
+      bool? underlined,
+      Color? lineColor,
+      String gap = '',
+    }) => longPressable(
       PpForgeInput.card(
         controller: amount,
         focusNode: amountFocus,
@@ -260,21 +272,21 @@ class TransactionHeroCard extends StatelessWidget {
         textAlign: align,
         style: bigAmount,
         cursorColor: scheme.primary,
-        focusColor: accent,
+        focusColor: lineColor ?? accent,
         symbolScale: 0.7,
         currencySymbol:
-            symbol ?? PpForgeConfig.stringsOf(context).currencySymbol,
+            (symbol ?? PpForgeConfig.stringsOf(context).currencySymbol) + gap,
         minWidth: 12,
         size: PpForgeInputSize.hero,
-        label: editing && inline
+        label: labeled && editing && inline
             ? (amountLabel ?? l.transactionFormAmountLabel)
             : null,
         labelPlacement: PpForgeInputLabelPlacement.above,
         hint: '0',
         hintStyle: bigAmount?.copyWith(color: accent.withValues(alpha: 0.35)),
         hideHintOnFocus: true,
-        underline: amountBoxed ?? (editing && !amountLocked),
-        boxed: amountBoxed ?? (editing && !amountLocked),
+        underline: underlined ?? amountBoxed ?? (editing && !amountLocked),
+        boxed: framed ?? amountBoxed ?? (editing && !amountLocked),
       ),
       amountFocus,
     );
@@ -284,10 +296,18 @@ class TransactionHeroCard extends StatelessWidget {
             amountError!,
             style: textTheme.bodySmall?.copyWith(color: scheme.error),
           );
-    Widget titleField({int maxLines = 3}) => longPressable(
+    Widget titleField({
+      int maxLines = 3,
+      TextAlign align = TextAlign.start,
+      bool labeled = true,
+      bool lined = true,
+    }) => longPressable(
       Padding(
-        padding: const EdgeInsets.only(right: PpForgeSpacing.sm),
+        padding: EdgeInsets.only(
+          right: align == TextAlign.start ? PpForgeSpacing.sm : 0,
+        ),
         child: PpForgeInput.card(
+          textAlign: align,
           controller: title,
           focusNode: titleFocus,
           readOnly: !editing || titleReadOnly || onTitleTap != null,
@@ -299,7 +319,9 @@ class TransactionHeroCard extends StatelessWidget {
               editing && onTitleTap == null && !titleReadOnly,
           maxLength: titleMaxLength,
           size: inline ? PpForgeInputSize.hero : null,
-          label: editing && inline ? (titleLabel ?? l.commonDescription) : null,
+          label: labeled && editing && inline
+              ? (titleLabel ?? l.commonDescription)
+              : null,
           labelPlacement: PpForgeInputLabelPlacement.above,
           minLines: 1,
           maxLines: maxLines,
@@ -309,7 +331,7 @@ class TransactionHeroCard extends StatelessWidget {
               ? (titlePlaceholder ?? titleHint ?? l.txHeroTitleHint)
               : (onLongPressField != null ? l.commonLongPressToEdit : null),
           focusColor: accent,
-          underline: editing && !titleReadOnly,
+          underline: lined && editing && !titleReadOnly,
         ),
       ),
       titleFocus,
@@ -356,7 +378,91 @@ class TransactionHeroCard extends StatelessWidget {
                   ),
                   titleFocus,
                 ))
-        : titleField(maxLines: 2);
+        : titleField(
+            maxLines: 2,
+            align: centered ? TextAlign.center : TextAlign.start,
+            labeled: !centered,
+            lined: !centered,
+          );
+    // centred: the description, then the amount under it, each its own line
+    // one look always: the input bare (its focus line hidden), our frame
+    // round it hidden until focused
+    Widget centredAmount(bool focused) => AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PpForgeSpacing.md,
+        vertical: PpForgeSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: focused ? accent : Colors.transparent,
+          width: 1.5,
+        ),
+      ),
+      child: amountField(
+        align: TextAlign.center,
+        labeled: false,
+        framed: false,
+        underlined: false,
+        lineColor: Colors.transparent,
+        gap: '\u2009',
+      ),
+    );
+    // centred (mock "หัวการ์ดแบบใหม่" V2, owner 2026-12-04): the amount first,
+    // big and bare (฿ hugs the figures with a little air); the description
+    // under it in a soft rounded field. Each line is laid out as the inline
+    // one (the hero's field row): the inputs need its bounded width.
+    final List<Widget?> centeredRows = [
+      if (dateNote != null)
+        HeroNote(alignment: AlignmentDirectional.centerEnd, child: dateNote!),
+      HeroFields(
+        gapBefore: PpForgeSpacing.sm,
+        // focused: a frame round the figures, never a line (owner
+        // 2026-12-04); the frame hugs them, centred
+        end: Center(
+          child: IntrinsicWidth(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 160),
+              child: amountFocus == null
+                  ? centredAmount(false)
+                  : ListenableBuilder(
+                      listenable: amountFocus!,
+                      builder: (context, _) =>
+                          centredAmount(editing && amountFocus!.hasFocus),
+                    ),
+            ),
+          ),
+        ),
+        onEndAreaTap: editing && amountFocus != null
+            ? () => _focusAmount(amountFocus!)
+            : null,
+        below: [?amountErrorText],
+      ),
+      if (amountNote != null)
+        HeroNote(alignment: AlignmentDirectional.center, child: amountNote!),
+      if (titleCell != null)
+        HeroFields(
+          gapBefore: PpForgeSpacing.md,
+          end: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.onSurface.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(PpForgeSpacing.xl),
+            ),
+            child: Padding(
+              // the input sits a little low (its own top inset): more air
+              // under it than over it centres the words in the pill
+              padding: const EdgeInsets.fromLTRB(
+                PpForgeSpacing.md,
+                0,
+                PpForgeSpacing.md,
+                PpForgeSpacing.sm + PpForgeSpacing.xxs,
+              ),
+              child: titleCell,
+            ),
+          ),
+        ),
+    ];
     final List<Widget?> inlineRows = [
       if (dateNote != null)
         HeroNote(alignment: AlignmentDirectional.centerEnd, child: dateNote!),
@@ -427,7 +533,7 @@ class TransactionHeroCard extends StatelessWidget {
         actions: inline ? [datePill] : const [],
         onEdit: onEdit,
       ),
-      content: inline ? inlineRows : stacked,
+      content: inline ? (centered ? centeredRows : inlineRows) : stacked,
       // A little air under the amount / description line, whose underline
       // sits right under the text.
       footer: [

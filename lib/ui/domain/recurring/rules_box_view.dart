@@ -19,6 +19,9 @@ class RulesBoxView extends StatelessWidget {
     this.emptyHint,
     this.error,
     this.onRetry,
+    this.trailing,
+    this.search,
+    this.toolbar,
     super.key,
   });
 
@@ -39,6 +42,15 @@ class RulesBoxView extends StatelessWidget {
   final Object? error;
   final VoidCallback? onRetry;
 
+  /// Beside the header's title.
+  final ListHeaderTrailing? trailing;
+
+  /// The header's 🔍 (a long box, owner 2026-12-04: more than 4 rows).
+  final ListHeaderAction? search;
+
+  /// What 🔍 opens, as the first row: the search box and filter chips.
+  final Widget? toolbar;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,10 +60,12 @@ class RulesBoxView extends StatelessWidget {
         key: const ValueKey('rulesBoxHeader'),
         title: title,
         count: count,
+        trailing: trailing,
         leading: const PpForgeIcon(AppIcons.recurring),
         // one add at a time (owner 2026-12-03): the header + with rows, the
         // empty state's dashed add row without
         actions: [
+          ?search,
           if (rows.isNotEmpty)
             ListHeaderAction.button(
               AppIcons.add,
@@ -62,10 +76,12 @@ class RulesBoxView extends StatelessWidget {
       ),
       if (error != null && !loaded)
         ErrorView(error: error!, onRetry: onRetry)
-      else if (loaded && rows.isEmpty)
+      else if (loaded && rows.isEmpty && toolbar == null)
         empty ?? _emptyAdd(context)
-      else if (rows.isNotEmpty)
-        SectionCard(first: true, children: rows),
+      else if (rows.isNotEmpty || toolbar != null) ...[
+        ?toolbar,
+        if (rows.isNotEmpty) SectionCard(first: true, children: rows),
+      ],
     ],
   );
 

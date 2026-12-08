@@ -27,13 +27,16 @@ import '../../../transactions/presentation/tx_list_filters.dart';
 import '../../../transactions/presentation/widgets/quick_create_sheet.dart';
 import '../../../transactions/domain/refs.dart' show AccountRef;
 import '../../../personal_debts/domain/debt_plans.dart'
-    show CardBill, CardSpend, CardSummary;
-import '../../../recurring/domain/recurring.dart' show RecurringKind;
+    show CardBill, CardBillRound, CardSummary;
+import '../../../recurring/domain/recurring.dart' show Recurring, RecurringKind;
+import '../../../recurring/domain/recurring_item.dart'
+    show ItemWriteResult, RecurringItem;
+import '../../../recurring/presentation/due_boxes.dart';
+import '../../../recurring/presentation/occurrence_actions.dart'
+    show openOccurrenceSheet;
 import '../../../personal_debts/domain/debt_direction.dart';
 import '../../../recurring/domain/rule_draft.dart';
 import '../../../recurring/domain/recurring_box.dart';
-import '../../../recurring/presentation/pages/rule_page.dart'
-    show RuleFromPage, RulePageArgs;
 import '../../../recurring/presentation/recurring_draft.dart';
 import '../../../recurring/presentation/widgets/rules_box.dart';
 import '../../domain/account.dart';
@@ -46,11 +49,12 @@ import '../../data/accounts_repository.dart';
 import '../cubit/accounts_cubit.dart';
 import '../cubit/providers_cubit.dart';
 import '../widgets/adjust_balance_sheet.dart';
+import '../widgets/pay_bill_sheet.dart';
 import '../widgets/identifier_widgets.dart';
 import '../widgets/wallet_members_view.dart';
 import '../widgets/wallet_compact_hero.dart';
 
-enum AccountDetailTab { overview, transactions }
+enum AccountDetailTab { overview, bills, transactions }
 
 class AccountDetailPage extends StatefulWidget {
   const AccountDetailPage({
@@ -717,8 +721,13 @@ class _AccountDetailViewState extends State<_AccountDetailView>
 
   AccountDetailTab _tab = AccountDetailTab.overview;
 
-  List<AccountDetailTab> get _tabs => const [
+  /// บิลค้างจ่าย: its installments unfolded.
+  bool _billRoundsOpen = false;
+
+  List<AccountDetailTab> get _tabs => [
     AccountDetailTab.overview,
+    // a card: its bills, in the middle (owner 2026-12-08)
+    if (widget.card != null) AccountDetailTab.bills,
     AccountDetailTab.transactions,
   ];
 
@@ -825,6 +834,7 @@ class _AccountDetailViewState extends State<_AccountDetailView>
 
   String _tabLabel(AppLocalizations l, AccountDetailTab t) => switch (t) {
     AccountDetailTab.overview => l.accountDetailTabOverview,
+    AccountDetailTab.bills => l.cardBillsTab,
     AccountDetailTab.transactions => l.accountDetailTransactionsTitle,
   };
 
@@ -838,17 +848,19 @@ class _AccountDetailViewState extends State<_AccountDetailView>
     double bottom,
   ) {
     final tabs = _tabs;
-    final actions = _actionBar(l, a);
-    final todo = _cardTodo(l, a);
+    // a card (owner 2026-12-04): no action bar — it pays from its bill box,
+    // ผ่อนใหม่ is the + of รายการผ่อน, ปรับยอด sits under ✎
+    final actions = a.type.isCredit ? null : _actionBar(l, a);
     return TabbedDetailBody<AccountDetailTab>(
       hero: _viewHero(l, a),
       belowHero: [
         ?actions,
-        if (todo != null)
-          Padding(
-            padding: const EdgeInsets.only(top: PpForgeSpacing.md),
-            child: todo,
-          ),
+        for (final w in [_cardBillBox(l, a), _cardDueBox(a)])
+          if (w != null)
+            Padding(
+              padding: const EdgeInsets.only(top: PpForgeSpacing.md),
+              child: w,
+            ),
       ],
       compactBar: walletCompactHero(context, a),
       selected: _tab,
@@ -860,12 +872,14 @@ class _AccountDetailViewState extends State<_AccountDetailView>
             label: _tabLabel(l, t),
             icon: switch (t) {
               AccountDetailTab.overview => AppIcons.pie,
+              AccountDetailTab.bills => AppIcons.receipt,
               AccountDetailTab.transactions => AppIcons.transactions,
             },
           ),
       ],
       tabBuilder: (context, t) => switch (t) {
         AccountDetailTab.overview => _overviewTab(l, a, bottom),
+        AccountDetailTab.bills => _billsTab(l, bottom),
         AccountDetailTab.transactions => BlocProvider(
           create: (ctx) =>
               TransactionsCubit(repository: ctx.read<TransactionsRepository>()),
@@ -896,10 +910,8 @@ class _AccountDetailViewState extends State<_AccountDetailView>
           for (final s in [
             // a card (owner 2026-12-03): its bills first, the card's facts
             // under its recurrings (they barely change)
-            _cardBillSection(l),
-            _cardNextSection(l),
-            _cardSpendSection(l),
             if (widget.card == null) _overviewInfo(l, a),
+            _plansBox(l, a),
             _rulesBox(l, a),
             if (widget.card != null) _overviewInfo(l, a),
             _savedInSection(l, a),
@@ -933,7 +945,12 @@ class _AccountDetailViewState extends State<_AccountDetailView>
   /// WalletKbank); + starts one with this wallet as its source.
   Widget _rulesBox(AppLocalizations l, Account a) => RulesBox(
     key: ValueKey('walletRules:${a.id}'),
-    recurrings: widget.boxLoaded ? (widget.box?.recurrings ?? const []) : null,
+    recurrings: widget.boxLoaded
+        ? [
+            for (final r in widget.box?.recurrings ?? const <Recurring>[])
+              if (!a.type.isCredit || r.planCount == null) r,
+          ]
+        : null,
     preset: RuleDraft.blank(RecurringKind.expense).copyWith(
       account: AccountRef(
         id: a.id,
@@ -949,33 +966,95 @@ class _AccountDetailViewState extends State<_AccountDetailView>
   /// ผ่อนใหม่ on a card (2026-12-04: a plan is an installment recurring): the
   /// recurring form with the card as its wallet and a plan from the next
   /// statement on.
-  Future<void> _newPlan(AppLocalizations l, Account a) async {
+  /// รายการผ่อน (owner 2026-12-04): a card's installments, apart from its
+  /// other recurrings; the header says the next bill's installments, a row
+  /// "จ่ายแล้ว 1/12 · งวดหน้า 24 ธ.ค." (paid = its bill paid in full,
+  /// owner 2026-12-08); + is ผ่อนใหม่.
+  Widget? _plansBox(AppLocalizations l, Account a) {
+    if (!a.type.isCredit) return null;
+    final card = widget.card;
+    final next = card?.current;
+    // a plan's round in the coming bill: its next round
+    final next0 = <String, DateTime>{
+      for (final x in next?.rounds ?? const <CardBillRound>[])
+        x.recurringId: x.dueDate,
+    };
+    final symbol = context.readUserCurrencySymbol;
+    return RulesBox(
+      key: ValueKey('cardPlans:${a.id}'),
+      title: l.cardPlansTitle,
+      addLabel: l.debtCardNewPlan,
+      recurrings: widget.boxLoaded
+          ? [
+              for (final r in widget.box?.recurrings ?? const <Recurring>[])
+                if (r.planCount != null) r,
+            ]
+          : null,
+      preset: _planPreset(a),
+      newName: l.debtCardNewPlan,
+      trackingType: 'installment',
+      headerTrailing: next == null || next.installments <= 0
+          ? null
+          : ListHeaderTrailing.text(
+              l.cardNextBill(
+                _short(next.cycleEnd),
+                moneyString(context, next.installments, symbol: symbol),
+              ),
+            ),
+      // the rounds paid (their bills paid in full) and the next one billed
+      line2Of: (r) {
+        final count = r.planCount ?? 0;
+        final done = r.planDone ?? 0;
+        final next = next0[r.id] ?? r.nextDate;
+        return ListRowLine(
+          parts: [
+            done >= count || next == null
+                ? l.cardPlanPaid(done, count)
+                : l.cardPlanPaidNext(done, count, _short(next)),
+          ],
+        );
+      },
+      onChanged: () => unawaited(_refresh()),
+    );
+  }
+
+  /// ผ่อนใหม่ on a card (2026-12-04: a plan is an installment recurring): a
+  /// repayment to this card ("การผ่อนบัตร มันก็คือ recurring จ่ายหนี้"), its
+  /// rounds on the statement day from the next statement on.
+  RuleDraft _planPreset(Account a) {
     final first =
         widget.card?.current?.cycleEnd ?? DateUtils.dateOnly(DateTime.now());
-    await context.push<Object?>(
-      '/recurring-rules/new',
-      extra: RulePageArgs(
-        fromPage: RuleFromPage(
-          newName: l.debtCardNewPlan,
-          trackingType: 'installment',
-          // a repayment to this card (2026-12-04: "การผ่อนบัตร มันก็คือ
-          // recurring จ่ายหนี้"), its rounds on the statement day
-          preset: RuleDraft.blank(RecurringKind.debt, start: first).copyWith(
-            card: AccountRef(
-              id: a.id,
-              name: a.name,
-              iconCode: a.iconCode,
-              type: a.type,
-            ),
-            direction: DebtEntryDirection.received,
-            plan: RecurringPlanDraft(
-              start: onStatementDay(first, a.statementDate),
-            ),
-          ),
-        ),
+    return RuleDraft.blank(RecurringKind.debt, start: first).copyWith(
+      card: AccountRef(
+        id: a.id,
+        name: a.name,
+        iconCode: a.iconCode,
+        type: a.type,
       ),
+      direction: DebtEntryDirection.received,
+      plan: RecurringPlanDraft(start: onStatementDay(first, a.statementDate)),
     );
-    if (mounted) unawaited(_refresh());
+  }
+
+  /// ✎ on a card (no action bar there, owner 2026-12-04): แก้ไข or ปรับยอด.
+  Future<void> _editMenu(AppLocalizations l, Account a) async {
+    final pick = await showChoiceDialog<bool>(
+      context,
+      title: a.name,
+      choices: [
+        DialogChoice(
+          value: false,
+          label: PpForgeConfig.stringsOf(context).edit,
+        ),
+        DialogChoice(value: true, label: l.accountDetailAdjustBalance),
+      ],
+    );
+    if (!mounted || pick == null) return;
+    if (pick) {
+      await _adjustBalance();
+    } else {
+      enterEdit();
+    }
   }
 
   String _short(DateTime d) => DateFormatter.short(
@@ -983,172 +1062,179 @@ class _AccountDetailViewState extends State<_AccountDetailView>
     locale: Localizations.localeOf(context).languageCode,
   );
 
-  /// "ตัด 25/11 · ครบกำหนด 14/12"
-  String _cycleLine(AppLocalizations l, CardBill b) => [
-    l.debtCardCut(_short(b.cycleEnd)),
-    if (b.dueDate != null) l.debtCardDue(_short(b.dueDate!)),
-  ].join(' · ');
+  /// A bill's due words and colour: paid in full (green), due soon
+  /// (yellow, "ครบพรุ่งนี้ 5 ธ.ค."), late (red).
+  ({String? when, Tone tone}) _billDue(AppLocalizations l, CardBill bill) {
+    if (bill.left <= 0) return (when: l.cardBillPaidUp, tone: Tone.success);
+    final due = bill.dueDate;
+    if (due == null) return (when: null, tone: Tone.warning);
+    final days = DateUtils.dateOnly(
+      due,
+    ).difference(DateUtils.dateOnly(DateTime.now())).inDays;
+    // short: "ครบพรุ่งนี้ 5 ธ.ค." (the long date was cut off, 2026-12-04)
+    final day = DateFormat.MMMd(
+      Localizations.localeOf(context).toLanguageTag(),
+    ).format(due);
+    return days < 0
+        ? (when: l.cardBillLate(-days), tone: Tone.danger)
+        : (when: l.cardBillDueIn(days, day), tone: Tone.warning);
+  }
 
-  /// ต้องจัดการ (owner 2026-12-03): the last bill while it is not paid in
-  /// full — paid in full or in part from here.
-  Widget? _cardTodo(AppLocalizations l, Account a) {
+  /// A bill as its statement slip: the cycle's spending, its installments
+  /// (folded, [open]), what was paid, what is left — the bill box, the pay
+  /// sheet and the บิล tab all show this one.
+  StatementBillCard _billSlip(
+    AppLocalizations l,
+    CardBill bill, {
+    required bool open,
+    required VoidCallback onToggle,
+    Widget? action,
+    Key? key,
+  }) {
+    final symbol = context.readUserCurrencySymbol;
+    String money(double v) => moneyString(context, v, symbol: symbol);
+    final from = bill.cycleStart;
+    final due = _billDue(l, bill);
+    return StatementBillCard(
+      key: key,
+      title: l.cardBillCycle(_short(bill.cycleEnd)),
+      due: due.when,
+      tone: due.tone,
+      lines: [
+        StatementLine(
+          label: from == null
+              ? l.debtCardFactSpending
+              : l.cardBillSpendRange(_short(from), _short(bill.cycleEnd)),
+          value: money(bill.spending),
+        ),
+        if (bill.rounds.isNotEmpty)
+          StatementLine(
+            label: l.cardBillRounds(bill.rounds.length),
+            value: money(bill.installments),
+            open: open,
+            onToggle: onToggle,
+            details: [
+              for (final r in bill.rounds)
+                StatementDetail(
+                  label: r.name,
+                  sub: l.cardPlanRound(r.seq, r.count),
+                  value: money(r.amount),
+                ),
+            ],
+          ),
+        if (bill.paid > 0)
+          StatementLine(label: l.cardBillPaid, value: '−${money(bill.paid)}'),
+      ],
+      totalLabel: l.cardBillUnpaid,
+      total: bill.left,
+      action: action,
+    );
+  }
+
+  /// บิลค้างจ่าย (owner 2026-12-04, mock "Card page bill UX"): the last
+  /// closed bill while it is not paid in full, and one pay button: the pay
+  /// sheet (ชำระบัตร / PayLater ชำระบิล).
+  Widget? _cardBillBox(AppLocalizations l, Account a) {
     final bill = widget.card?.bill;
     if (bill == null || bill.left <= 0) return null;
-    final due = bill.dueDate;
-    String? when;
-    var late = false;
-    if (due != null) {
-      final days = DateUtils.dateOnly(
-        due,
-      ).difference(DateUtils.dateOnly(DateTime.now())).inDays;
-      late = days < 0;
-      when = late
-          ? l.cardTodoOverdue(_short(due), -days)
-          : l.cardTodoDue(_short(due), days);
-    }
-    Future<void> pay(double? amount) async {
-      final saved = await showQuickCreateSheet(
+    final pay = a.type == AccountType.payLater
+        ? l.cardPayBill
+        : l.fpWalletPayCard;
+    // its own sheet (owner 2026-12-04), quick create's pieces
+    Future<void> payBill() async {
+      final saved = await showPayBillSheet(
         context,
-        toAccount: a,
-        type: TransactionType.transfer,
-        amount: amount,
+        card: a,
+        bill: bill,
+        label: pay,
+        tone: _billDue(l, bill).tone,
+        slip: (open, toggle) =>
+            _billSlip(l, bill, open: open, onToggle: toggle),
       );
       if (saved && mounted) unawaited(_refresh());
     }
 
-    return SectionCard(
-      key: const ValueKey('cardTodo'),
-      title: l.homeTodoTitle,
-      children: [
-        PpForgeListRow(
-          key: const ValueKey('cardTodoBill'),
-          leading: const PpForgeIcon(AppIcons.receipt),
-          title: l.cardTodoPayBill(_short(bill.cycleEnd)),
-          line2: when == null
-              ? null
-              : ListRowLine(
-                  lead: ListRowChip(
-                    when,
-                    tone: late ? Tone.danger : Tone.warning,
-                    bare: true,
-                  ),
-                ),
-          trailing: ListRowTrailing.value(
-            MoneyText(bill.left, tone: MoneyTone.expense),
+    return _billSlip(
+      l,
+      bill,
+      key: const ValueKey('cardBill'),
+      open: _billRoundsOpen,
+      onToggle: () => setState(() => _billRoundsOpen = !_billRoundsOpen),
+      action: ActionBar(
+        padding: EdgeInsets.zero,
+        actions: [
+          ActionBarItem(
+            label: pay,
+            icon: AppIcons.creditCard,
+            primary: true,
+            onPressed: () => unawaited(payBill()),
           ),
-        ),
-        ActionBar(
-          padding: const EdgeInsets.fromLTRB(
-            PpForgeSpacing.lg,
-            0,
-            PpForgeSpacing.lg,
-            PpForgeSpacing.md,
-          ),
-          actions: [
-            ActionBarItem(
-              label: l.cardPayFull,
-              icon: AppIcons.creditCard,
-              primary: true,
-              onPressed: () => unawaited(pay(bill.left)),
-            ),
-            ActionBarItem(
-              label: l.cardPayPart,
-              onPressed: () => unawaited(pay(null)),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// บิลล่าสุด: the last closed cycle — what it billed, what was paid, what
-  /// is left.
-  Widget? _cardBillSection(AppLocalizations l) {
-    final b = widget.card?.bill;
-    if (b == null || (b.total <= 0 && b.paid <= 0)) return null;
-    final symbol = context.readUserCurrencySymbol;
-    String money(num v) => moneyString(context, v, symbol: symbol);
-    final paidUp = b.left <= 0;
-    return SectionCard(
-      key: const ValueKey('cardLastBill'),
-      title: l.debtCardBill,
-      description: _cycleLine(l, b),
-      trailing: PpForgeChip(
-        label: paidUp ? l.cardBillPaidUp : l.cardBillUnpaid,
-        color: (paidUp ? Tone.success : Tone.warning).color(context),
-        selected: true,
+        ],
       ),
-      children: [
-        InfoRow(label: l.debtCardFactSpending, value: money(b.spending)),
-        InfoRow(label: l.debtCardFactInstalments, value: money(b.installments)),
-        InfoRow(label: l.cardBillTotal, value: money(b.total)),
-        InfoRow(label: l.debtCardPaid, value: money(b.paid)),
-        InfoRow(label: l.cardBillLeft, value: money(b.left)),
-      ],
     );
   }
 
-  /// บิลถัดไป (ประมาณ): the open cycle so far + its installments + the
-  /// card's recurrings still to come in it.
-  Widget? _cardNextSection(AppLocalizations l) {
-    final card = widget.card;
-    final c = card?.current;
-    if (card == null || c == null) return null;
-    final symbol = context.readUserCurrencySymbol;
-    String money(num v) => moneyString(context, v, symbol: symbol);
-    return SectionCard(
-      key: const ValueKey('cardNextBill'),
-      title: l.cardNextTitle,
-      description: _cycleLine(l, c),
-      children: [
-        InfoRow(label: l.cardNextSpent, value: money(c.spending)),
-        InfoRow(label: l.cardNextInstalments, value: money(c.installments)),
-        InfoRow(label: l.cardNextRecurring, value: money(card.upcoming)),
-        InfoRow(
-          label: l.cardNextEstimate,
-          value: money(c.total + card.upcoming),
-        ),
-      ],
-    );
-  }
-
-  /// ใช้จ่ายรอบนี้ตามหมวด: the open cycle's top categories; the header opens
-  /// the card's rows.
-  Widget? _cardSpendSection(AppLocalizations l) {
-    final card = widget.card;
-    final spend = card?.currentSpend ?? const <CardSpend>[];
-    if (card == null || spend.isEmpty) return null;
-    final total = spend.fold<double>(0, (s, x) => s + x.amount);
-    final accent = Theme.of(context).colorScheme.primary;
-    return SectionCard(
-      key: const ValueKey('cardSpend'),
-      title: l.cardSpendTitle,
-      trailing: Text(
-        l.debtPlanAll,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: accent),
+  /// บิล (owner 2026-12-08, the card page's middle tab): its closed bills
+  /// newest first — a row each, a tap unfolds its slip.
+  Widget _billsTab(AppLocalizations l, double bottom) {
+    final history = widget.card?.history ?? const <CardBill>[];
+    return PullToRefresh(
+      onRefresh: _refresh,
+      child: BillHistoryView(
+        bottom: bottom,
+        empty: l.cardBillsEmpty,
+        entries: [
+          for (final bill in history)
+            BillHistoryEntry(
+              id: bill.cycleEnd.toIso8601String(),
+              title: l.cardBillCycle(_short(bill.cycleEnd)),
+              sub: bill.left > 0 ? _billDue(l, bill).when : null,
+              total: bill.total,
+              status: bill.left <= 0
+                  ? l.cardBillPaidUp
+                  : l.cardBillOwedChip(
+                      moneyString(
+                        context,
+                        bill.left,
+                        symbol: context.readUserCurrencySymbol,
+                      ),
+                    ),
+              statusTone: _billDue(l, bill).tone,
+              slip: _BillSlipToggle(
+                builder: (open, toggle) =>
+                    _billSlip(l, bill, open: open, onToggle: toggle),
+              ),
+            ),
+        ],
       ),
-      onHeaderTap: () => _goTab(AccountDetailTab.transactions),
-      children: [
-        for (final s in spend.take(4))
-          PpForgeListRow(
-            key: ValueKey('cardSpend:${s.category?.id ?? '-'}'),
-            leading: PpForgeIconCodeWidget(
-              iconCode: s.category?.iconCode,
-              size: 36,
-              fallbackIcon: s.category == null
-                  ? AppIcons.noCategory
-                  : AppIcons.category,
-              fallbackColor: accent,
-            ),
-            title: s.category?.name ?? l.homeUncategorized,
-            trailing: ListRowTrailing.value(MoneyText(s.amount)),
-            footer: ProgressRow(
-              value: total <= 0 ? 0 : (s.amount / total).clamp(0.0, 1.0),
-              height: 6,
-              color: accent,
-            ),
-          ),
-      ],
+    );
+  }
+
+  /// ต้องจัดการ on a card (owner 2026-12-04): the box of the recurring page,
+  /// its rows those of this card's recurrings due now — never an installment
+  /// round (the card's bill pays those; the server leaves them out).
+  Widget? _cardDueBox(Account a) {
+    if (!a.type.isCredit) return null;
+    // never an installment round (a repayment into the card: the bill pays
+    // it); the server leaves them out too
+    final due = [
+      for (final i in widget.box?.due ?? const <RecurringItem>[])
+        if (!(i.isDebt && i.toAccount != null)) i,
+    ];
+    if (due.isEmpty) return null;
+    void changed(ItemWriteResult _) => unawaited(_refresh());
+    return DueBoxes(
+      key: ValueKey('cardDue:${a.id}'),
+      items: due,
+      leading: (i) => IconDisplay(
+        type: IconType.category,
+        size: 36,
+        iconCode: i.recurring?.iconCode ?? i.category?.iconCode,
+      ),
+      titleOf: (i) => i.recurring?.name ?? i.title,
+      onChanged: changed,
+      onOpen: (i) =>
+          unawaited(openOccurrenceSheet(context, i, onChanged: changed)),
     );
   }
 
@@ -1261,7 +1347,9 @@ class _AccountDetailViewState extends State<_AccountDetailView>
             key: const ValueKey('heroEdit'),
             icon: AppIcons.edit,
             tooltip: PpForgeConfig.stringsOf(context).edit,
-            onTap: enterEdit,
+            onTap: a.type.isCredit && a.trackBalance
+                ? () => unawaited(_editMenu(l, a))
+                : enterEdit,
           )
         : null;
     return PpForgeHeroCard(
@@ -1331,9 +1419,19 @@ class _AccountDetailViewState extends State<_AccountDetailView>
                   money(cycle.installments),
                   icon: AppIcons.payLater,
                 ),
+                // the card's recurrings still to come in the open cycle (owner
+                // 2026-12-04: the บิลถัดไป box went, its figures are here)
+                if (card?.current != null)
+                  HeroFact(
+                    l.rulesBoxTitle,
+                    money(card!.upcoming),
+                    icon: AppIcons.recurring,
+                  ),
                 HeroFact(
                   l.debtCardFactTotal,
-                  money(cycle.total),
+                  money(
+                    cycle.total + (card?.current != null ? card!.upcoming : 0),
+                  ),
                   icon: AppIcons.date,
                   color: Theme.of(context).extension<PpForgeColors>()!.expense,
                 ),
@@ -1522,13 +1620,6 @@ class _AccountDetailViewState extends State<_AccountDetailView>
               ),
             ),
             adjust,
-            // ผ่อนใหม่ on this card (owner 2026-11-28: the card page is gone)
-            if (a.type.isCredit)
-              ActionBarItem(
-                label: l.debtCardNewPlan,
-                icon: AppIcons.payLater,
-                onPressed: () => unawaited(_newPlan(l, a)),
-              ),
           ]
         : [
             adjust,
@@ -2366,4 +2457,22 @@ class _AccountDraft {
     reportScope,
     Object.hashAll(_ids(invitees)),
   );
+}
+
+/// A bill slip's fold state in the บิล tab.
+class _BillSlipToggle extends StatefulWidget {
+  const _BillSlipToggle({required this.builder});
+
+  final Widget Function(bool open, VoidCallback toggle) builder;
+
+  @override
+  State<_BillSlipToggle> createState() => _BillSlipToggleState();
+}
+
+class _BillSlipToggleState extends State<_BillSlipToggle> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(_open, () => setState(() => _open = !_open));
 }

@@ -33,6 +33,8 @@ class EntryCard extends StatelessWidget {
     this.debt = false,
     this.repay = false,
     this.typeBadge,
+    this.showTypeChips = true,
+    this.below = const [],
     this.accentColor,
     this.dateNote,
     this.bottomRow,
@@ -99,6 +101,13 @@ class EntryCard extends StatelessWidget {
   final bool repay;
 
   final Widget? typeBadge;
+
+  /// Off: no type chips at all (a one-mode sheet, ชำระบิล).
+  final bool showTypeChips;
+
+  /// Boxes of their own under the hero card, as quick create's (ชำระบิล:
+  /// from → to, then the bill it pays).
+  final List<Widget> below;
   final Color? accentColor;
 
   final Widget? dateNote;
@@ -127,7 +136,7 @@ class EntryCard extends StatelessWidget {
     // never moves the card.
     final gap = HeroMetrics.of(context).itemGap;
     final twoRows = ChipSize.control.heightOf(context) * 2 + gap;
-    return TransactionHeroCard(
+    final hero = TransactionHeroCard(
       type: type,
       onTypeChanged: onTypeChanged,
       amount: amount,
@@ -148,13 +157,14 @@ class EntryCard extends StatelessWidget {
       showTitle: showTitle,
       debt: debt,
       repay: repay,
-      typeBadge: typeBadge,
+      typeBadge: showTypeChips ? typeBadge : const SizedBox.shrink(),
       accentColor: accentColor,
       dateNote: dateNote,
       allowTransfer: allowTransfer,
       extraTypeChip: extraTypeChip,
       extraTypeSelected: extraTypeSelected,
       inline: true,
+      centered: true,
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -185,6 +195,18 @@ class EntryCard extends StatelessWidget {
           if (bottomRow case final row?) ...[SizedBox(height: gap), row],
         ],
       ),
+    );
+    if (below.isEmpty) return hero;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        hero,
+        for (final w in below) ...[
+          const SizedBox(height: PpForgeSpacing.md),
+          w,
+        ],
+      ],
     );
   }
 }

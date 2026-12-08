@@ -8,6 +8,8 @@ export 'domain/money/currency_tile.dart';
 
 export 'domain/money/money_style.dart';
 export 'domain/money/money_text.dart';
+export 'domain/money/statement_bill_card.dart';
+export 'domain/money/bill_history_view.dart';
 export 'domain/money/wallet_value_chip.dart';
 export 'domain/progress/progress_tone.dart';
 export 'domain/progress/progress_card.dart';

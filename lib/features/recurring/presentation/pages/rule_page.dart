@@ -13,6 +13,7 @@ import '../../../../core/utils/user_currency.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../../ui/ui.dart';
 import '../../../accounts/domain/account.dart';
+import '../../../accounts/domain/account_type.dart';
 import '../../../accounts/presentation/cubit/accounts_cubit.dart';
 import '../../../accounts/presentation/widgets/account_picker.dart';
 import '../../../categories/domain/category_type.dart';
@@ -500,16 +501,26 @@ class _RulePageState extends State<RulePage>
           value: _Creditor.institution,
           label: l.recurringCounterpartyInstitution,
         ),
-        if (!w.debtRecord)
+        // a card / PayLater creditor only on a card installment (made from the
+        // card page's ผ่อนใหม่): the หนี้ choices list people and lenders
+        // (owner 2026-12-04)
+        if (!w.debtRecord && w.card != null) ...[
           DialogChoice(
             value: _Creditor.card,
             label: l.recurringCounterpartyCard,
           ),
+          DialogChoice(
+            value: _Creditor.payLater,
+            label: l.recurringCounterpartyPayLater,
+          ),
+        ],
       ],
     );
     if (!mounted || kind == null) return;
-    if (kind == _Creditor.card) {
-      await _pickCard();
+    if (kind == _Creditor.card || kind == _Creditor.payLater) {
+      await _pickCard(
+        kind == _Creditor.card ? AccountType.creditCard : AccountType.payLater,
+      );
       return;
     }
     if (kind == _Creditor.person) {
@@ -553,10 +564,10 @@ class _RulePageState extends State<RulePage>
   /// A card installment (owner 2026-12-04: "การผ่อนบัตร มันก็คือ recurring
   /// จ่ายหนี้"): a repayment to a card / PayLater wallet, always a plan, its
   /// rounds on the card's statement day.
-  Future<void> _pickCard() async {
+  Future<void> _pickCard(AccountType type) async {
     final cards = [
       for (final a in context.read<AccountsCubit>().state.accounts)
-        if (a.type.isCredit) a,
+        if (a.type == type) a,
     ];
     final r = await AccountPicker.one(
       context,
@@ -1447,7 +1458,7 @@ class _RulePageState extends State<RulePage>
 enum _Own { name, description, note, amount }
 
 /// Who a debt rule is with.
-enum _Creditor { person, institution, card }
+enum _Creditor { person, institution, card, payLater }
 
 /// The whole page as one value: the recurring's template ([rule]) and its
 /// own fields; undo steps and the dirty check run on it.

@@ -7756,7 +7756,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recurringCounterpartyInstitution => 'สถาบันการเงิน';
 
   @override
-  String get recurringCounterpartyCard => 'บัตรเครดิต / PayLater';
+  String get recurringCounterpartyCard => 'บัตรเครดิต';
+
+  @override
+  String get recurringCounterpartyPayLater => 'PayLater';
 
   @override
   String get recurringSourcePaidBy => 'คนจ่ายแทน';
@@ -8243,6 +8246,117 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get cardBillBoxTitle => 'บิลค้างจ่าย';
+
+  @override
+  String cardBillCycle(String date) {
+    return 'บิลรอบ $date';
+  }
+
+  @override
+  String cardBillPaidOf(String paid, String total) {
+    return 'จ่ายแล้ว $paid · จากบิล $total';
+  }
+
+  @override
+  String cardBillSpendRange(String from, String to) {
+    return 'ใช้จ่ายในรอบ $from – $to';
+  }
+
+  @override
+  String cardBillRounds(int n) {
+    return 'งวดผ่อน $n งวด';
+  }
+
+  @override
+  String cardPlanRound(int seq, int count) {
+    return 'งวด $seq/$count';
+  }
+
+  @override
+  String get cardPayBill => 'ชำระบิล';
+
+  @override
+  String cardPayAmount(String label, String amount) {
+    return '$label $amount';
+  }
+
+  @override
+  String get cardPlansTitle => 'รายการผ่อน';
+
+  @override
+  String cardNextBill(String date, String amount) {
+    return 'บิลหน้า $date $amount';
+  }
+
+  @override
+  String payBillDescription(String label, String card) {
+    return '$label $card';
+  }
+
+  @override
+  String payBillOwed(String date, String amount) {
+    return 'บิลรอบ $date ค้าง $amount';
+  }
+
+  @override
+  String get payBillFull => 'จ่ายครบ';
+
+  @override
+  String payBillLeft(String amount) {
+    return 'เหลือ $amount';
+  }
+
+  @override
+  String payBillOver(String amount) {
+    return 'เกินบิล $amount';
+  }
+
+  @override
+  String get payBillWhole => 'เต็มบิล';
+
+  @override
+  String payBillOwedRow(String date) {
+    return 'ค้างบิลรอบ $date';
+  }
+
+  @override
+  String get payBillAfterRow => 'หลังจ่ายเหลือ';
+
+  @override
+  String get payBillOverRow => 'จ่ายเกินบิล';
+
+  @override
+  String get payBillFrom => 'จากกระเป๋า';
+
+  @override
+  String get payBillInto => 'เข้า';
+
+  @override
+  String get cardBillsTab => 'บิล';
+
+  @override
+  String get recurringInstallmentInBill => 'อยู่ในบิล';
+
+  @override
+  String get cardBillsEmpty => 'ยังไม่มีบิล';
+
+  @override
+  String cardBillOwedChip(String amount) {
+    return 'ค้าง $amount';
+  }
+
+  @override
+  String cardPlanPaid(int done, int count) {
+    return 'จ่ายแล้ว $done/$count';
+  }
+
+  @override
+  String cardPlanPaidNext(int done, int count, String date) {
+    return 'จ่ายแล้ว $done/$count · งวดหน้า $date';
+  }
+
+  @override
   String get cardPayFull => 'จ่ายเต็ม';
 
   @override
@@ -8250,6 +8364,26 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cardBillUnpaid => 'ค้างจ่าย';
+
+  @override
+  String get cardBillPaid => 'จ่ายแล้ว';
+
+  @override
+  String cardBillDueIn(int days, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'ครบใน $days วัน',
+      one: 'ครบพรุ่งนี้',
+      zero: 'ครบวันนี้',
+    );
+    return '$_temp0 $date';
+  }
+
+  @override
+  String cardBillLate(int days) {
+    return 'เลยกำหนด $days วัน';
+  }
 
   @override
   String get cardBillPaidUp => 'จ่ายครบแล้ว';

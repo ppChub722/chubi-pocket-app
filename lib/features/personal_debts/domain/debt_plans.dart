@@ -102,6 +102,7 @@ class CardBill extends Equatable {
     this.total = 0,
     this.paid = 0,
     this.left = 0,
+    this.rounds = const [],
   });
 
   factory CardBill.fromJson(Object? json) {
@@ -116,6 +117,10 @@ class CardBill extends Equatable {
       total: n('total'),
       paid: n('paid'),
       left: n('left'),
+      rounds: [
+        for (final r in (j['rounds'] as List?) ?? const [])
+          if (r is Map<String, dynamic>) CardBillRound.fromJson(r),
+      ],
     );
   }
 
@@ -128,6 +133,9 @@ class CardBill extends Equatable {
   final double paid;
   final double left;
 
+  /// The installment rounds in it (the slip's rows).
+  final List<CardBillRound> rounds;
+
   @override
   List<Object?> get props => [
     cycleEnd,
@@ -137,7 +145,39 @@ class CardBill extends Equatable {
     total,
     paid,
     left,
+    rounds,
   ];
+}
+
+/// One installment round in a card bill (BE `BillRound`).
+class CardBillRound extends Equatable {
+  const CardBillRound({
+    required this.recurringId,
+    required this.name,
+    required this.seq,
+    required this.count,
+    required this.amount,
+    required this.dueDate,
+  });
+
+  factory CardBillRound.fromJson(Map<String, dynamic> j) => CardBillRound(
+    recurringId: (j['recurring_id'] as String?) ?? '',
+    name: (j['name'] as String?) ?? '',
+    seq: (j['seq'] as num?)?.toInt() ?? 0,
+    count: (j['count'] as num?)?.toInt() ?? 0,
+    amount: (j['amount'] as num?)?.toDouble() ?? 0,
+    dueDate: parseYmd(j['due_date'] as String?) ?? DateTime.now(),
+  );
+
+  final String recurringId;
+  final String name;
+  final int seq;
+  final int count;
+  final double amount;
+  final DateTime dueDate;
+
+  @override
+  List<Object?> get props => [recurringId, name, seq, count, amount, dueDate];
 }
 
 /// A card / PayLater wallet as a debt (`/card-summaries`).
@@ -171,6 +211,7 @@ class CardSummary extends Equatable {
     this.unbilled = 0,
     this.plans = const [],
     this.recurringId,
+    this.history = const [],
   });
 
   static CardSummary? tryParse(Object? json) {
@@ -194,6 +235,10 @@ class CardSummary extends Equatable {
           ?DebtPlan.tryParse(p),
       ],
       recurringId: json['recurring_id'] as String?,
+      history: [
+        for (final b in (json['history'] as List?) ?? const [])
+          if (b is Map<String, dynamic>) CardBill.fromJson(b),
+      ],
     );
   }
 
@@ -221,6 +266,9 @@ class CardSummary extends Equatable {
   /// The recurring item that pays its bill.
   final String? recurringId;
 
+  /// Its closed bills newest first, up to 12 (the card page's บิล tab).
+  final List<CardBill> history;
+
   @override
   List<Object?> get props => [
     account,
@@ -232,6 +280,7 @@ class CardSummary extends Equatable {
     unbilled,
     plans,
     recurringId,
+    history,
   ];
 }
 

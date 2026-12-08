@@ -7926,7 +7926,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringCounterpartyInstitution => 'Institution';
 
   @override
-  String get recurringCounterpartyCard => 'Credit card / PayLater';
+  String get recurringCounterpartyCard => 'Credit card';
+
+  @override
+  String get recurringCounterpartyPayLater => 'PayLater';
 
   @override
   String get recurringSourcePaidBy => 'Paid by someone';
@@ -8420,6 +8423,123 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get cardBillBoxTitle => 'Bill to pay';
+
+  @override
+  String cardBillCycle(String date) {
+    return 'Statement $date';
+  }
+
+  @override
+  String cardBillPaidOf(String paid, String total) {
+    return 'Paid $paid of $total';
+  }
+
+  @override
+  String cardBillSpendRange(String from, String to) {
+    return 'Spending $from – $to';
+  }
+
+  @override
+  String cardBillRounds(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n installments',
+      one: '1 installment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cardPlanRound(int seq, int count) {
+    return 'Installment $seq/$count';
+  }
+
+  @override
+  String get cardPayBill => 'Pay bill';
+
+  @override
+  String cardPayAmount(String label, String amount) {
+    return '$label $amount';
+  }
+
+  @override
+  String get cardPlansTitle => 'Installments';
+
+  @override
+  String cardNextBill(String date, String amount) {
+    return 'Next bill $date $amount';
+  }
+
+  @override
+  String payBillDescription(String label, String card) {
+    return '$label $card';
+  }
+
+  @override
+  String payBillOwed(String date, String amount) {
+    return 'Statement $date: $amount owed';
+  }
+
+  @override
+  String get payBillFull => 'paid in full';
+
+  @override
+  String payBillLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String payBillOver(String amount) {
+    return '$amount over';
+  }
+
+  @override
+  String get payBillWhole => 'Whole bill';
+
+  @override
+  String payBillOwedRow(String date) {
+    return 'Owed on the $date statement';
+  }
+
+  @override
+  String get payBillAfterRow => 'Left after this';
+
+  @override
+  String get payBillOverRow => 'Over the bill';
+
+  @override
+  String get payBillFrom => 'From';
+
+  @override
+  String get payBillInto => 'Into';
+
+  @override
+  String get cardBillsTab => 'Bills';
+
+  @override
+  String get recurringInstallmentInBill => 'In a bill';
+
+  @override
+  String get cardBillsEmpty => 'No bills yet';
+
+  @override
+  String cardBillOwedChip(String amount) {
+    return '$amount owed';
+  }
+
+  @override
+  String cardPlanPaid(int done, int count) {
+    return 'Paid $done/$count';
+  }
+
+  @override
+  String cardPlanPaidNext(int done, int count, String date) {
+    return 'Paid $done/$count · next $date';
+  }
+
+  @override
   String get cardPayFull => 'Pay in full';
 
   @override
@@ -8427,6 +8547,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardBillUnpaid => 'Unpaid';
+
+  @override
+  String get cardBillPaid => 'Paid';
+
+  @override
+  String cardBillDueIn(int days, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Due in $days days',
+      one: 'Due tomorrow',
+      zero: 'Due today',
+    );
+    return '$_temp0 $date';
+  }
+
+  @override
+  String cardBillLate(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get cardBillPaidUp => 'Paid';
